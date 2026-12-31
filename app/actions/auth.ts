@@ -68,8 +68,9 @@ export async function setPassword(_: FormState, form: FormData): Promise<FormSta
 
 export async function signOut() {
   const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
   await supabase.auth.signOut({ scope: "local" });
-  redirect("/sign-in");
+  redirect(data?.claims.is_anonymous ? "/" : "/sign-in");
 }
 
 export async function finishOnboarding() {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import styles from "./button.module.css";
 
-type Tone = "main" | "soft" | "plain";
+export type Tone = "main" | "soft" | "plain" | "light";
 
 export function Button({ tone = "main", ...props }: { tone?: Tone } & React.ComponentProps<"button">) {
   return <button type="button" className={`${styles.button} ${styles[tone]}`} {...props} />;

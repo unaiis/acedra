@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Brand } from "@/components/brand";
 import { LinkButton } from "@/components/button";
+import { DemoButton } from "@/components/demo-button";
 import { EmailLink } from "@/components/email-link";
 import { createClient } from "@/lib/supabase/server";
 import { clock, fullDate } from "@/lib/format";
@@ -57,6 +58,10 @@ export default function Home() {
       <section className={styles.panel}>
         <h1>Every mentor knows who needs them today.</h1>
         <p>Attendance, marks, parent calls and follow-ups in one place.</p>
+        <div className={styles.try}>
+          <DemoButton tone="light" />
+          <span>No email needed</span>
+        </div>
       </section>
 
       <section aria-labelledby="status">

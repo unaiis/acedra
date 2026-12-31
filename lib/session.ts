@@ -9,7 +9,8 @@ type Person = { id: string; full_name: string; role: string; onboarded_at: strin
 export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data) return { supabase, email: null, person: null };
+  if (!data) return { supabase, email: null, isDemo: false, person: null };
+  const isDemo = data.claims.is_anonymous === true;
 
   const { data: person, error } = await supabase
     .from("people")
@@ -17,14 +18,14 @@ export const getSession = cache(async () => {
     .eq("auth_user_id", data.claims.sub)
     .maybeSingle<Person>();
   if (error) throw new Error(`Could not read the signed-in person: ${error.message}`);
-  return { supabase, email: data.claims.email ?? "", person };
+  return { supabase, email: data.claims.email ?? "", isDemo, person };
 });
 
 export async function requireMentor() {
-  const { supabase, email, person } = await getSession();
+  const { supabase, email, isDemo, person } = await getSession();
   if (email === null) redirect("/sign-in");
   if (person?.role !== "mentor") redirect("/no-access");
-  return { supabase, email, person };
+  return { supabase, email, isDemo, person };
 }
 
 /** Onboarding shows once. */

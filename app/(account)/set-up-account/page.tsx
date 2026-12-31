@@ -8,8 +8,9 @@ import styles from "../account.module.css";
 export const metadata: Metadata = { title: "Set up your account" };
 
 export default async function SetUpAccountPage() {
-  const { supabase, email, person } = await getSession();
+  const { supabase, email, isDemo, person } = await getSession();
   if (email === null) redirect("/invite-expired");
+  if (isDemo) redirect("/dashboard");
   if (!person) redirect("/no-access");
   const batches = await getMyBatches(supabase);
 

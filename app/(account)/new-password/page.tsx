@@ -7,8 +7,9 @@ import styles from "../account.module.css";
 export const metadata: Metadata = { title: "Choose a new password" };
 
 export default async function NewPasswordPage() {
-  const { email } = await getSession();
+  const { email, isDemo } = await getSession();
   if (email === null) redirect("/reset-password?expired=1");
+  if (isDemo) redirect("/dashboard");
 
   return (
     <>

@@ -3,7 +3,7 @@
 import { Avatar } from "@/components/avatar";
 import { count } from "@/lib/format";
 import type { Batch } from "@/lib/onboarding";
-import { StageTop } from "./shell";
+import { StageTop } from "./stage-top";
 import { useStages } from "./use-stages";
 import styles from "./welcome.module.css";
 

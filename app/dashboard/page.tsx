@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { signOut } from "@/app/actions/auth";
 import { Brand } from "@/components/brand";
 import { SubmitButton } from "@/components/button";
+import { DemoLabel } from "@/components/demo-label";
 import { dateTime, fullDate, twoDigits } from "@/lib/format";
 import { getInfo } from "@/lib/onboarding";
 import { requireMentor } from "@/lib/session";
@@ -10,7 +11,7 @@ import styles from "./dashboard.module.css";
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
-  const { supabase, person } = await requireMentor();
+  const { supabase, isDemo, person } = await requireMentor();
   const info = await getInfo(supabase);
   const [reviews, followUps, parents, tests] = await Promise.all([
     supabase.from("review_items").select("id").is("decision", null),
@@ -39,11 +40,16 @@ export default async function DashboardPage() {
       <header className={styles.header}>
         <Brand />
         <form action={signOut}>
-          <SubmitButton tone="soft" busy="Signing out…">
-            Sign out
+          <SubmitButton tone="soft" busy={isDemo ? "Ending…" : "Signing out…"}>
+            {isDemo ? "End demo" : "Sign out"}
           </SubmitButton>
         </form>
       </header>
+      {isDemo && (
+        <p className={styles.demo}>
+          <DemoLabel /> Only you can see your changes. They are deleted after 7 days.
+        </p>
+      )}
       <div>
         <h1>Good morning, {person.full_name}</h1>
         <p className={styles.soft}>Here’s what needs your attention today · {fullDate(info.sample_today)}</p>

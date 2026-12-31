@@ -1,4 +1,6 @@
 import { Brand } from "@/components/brand";
+import { DemoLabel } from "@/components/demo-label";
+import { getSession } from "@/lib/session";
 import styles from "./welcome.module.css";
 
 const steps = ["Your students", "Records", "Your day"];
@@ -12,11 +14,15 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function Shell({ step, title, body, problem, actions, children }: Props) {
+export async function Shell({ step, title, body, problem, actions, children }: Props) {
+  const { isDemo } = await getSession();
   return (
     <main className={styles.split}>
       <div className={styles.intro}>
-        <Brand />
+        <div className={styles.header}>
+          <Brand />
+          {isDemo && <DemoLabel />}
+        </div>
         <ol className={styles.steps} aria-label={`Step ${step} of ${steps.length}`}>
           {steps.map((name, index) => (
             <li key={name} data-done={index < step || undefined} aria-current={index + 1 === step ? "step" : undefined}>
@@ -34,17 +40,5 @@ export function Shell({ step, title, body, problem, actions, children }: Props) 
       <section className={styles.stage}>{children}</section>
       <div className={styles.actions}>{actions}</div>
     </main>
-  );
-}
-
-export function StageTop({ title, detail, pill }: { title: string; detail: string; pill: string }) {
-  return (
-    <div className={styles.top}>
-      <div>
-        <h2>{title}</h2>
-        <p>{detail}</p>
-      </div>
-      <span className={styles.pill}>{pill}</span>
-    </div>
   );
 }

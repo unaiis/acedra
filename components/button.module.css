@@ -49,3 +49,12 @@
 .plain:hover {
   background: var(--purple-50);
 }
+
+.light {
+  background: var(--surface);
+  color: var(--purple-700);
+}
+
+.light:hover {
+  background: var(--purple-100);
+}

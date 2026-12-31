@@ -2,7 +2,7 @@
 
 import { Avatar } from "@/components/avatar";
 import type { SampleRecord } from "@/lib/onboarding";
-import { StageTop } from "../shell";
+import { StageTop } from "../stage-top";
 import { useStages } from "../use-stages";
 import styles from "../welcome.module.css";
 
