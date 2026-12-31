@@ -60,7 +60,10 @@
   gap: var(--space-2);
 }
 
-.actions a {
+.actions > a,
+.actions > button {
+  border: 0;
+  cursor: pointer;
   display: grid;
   place-items: center;
   min-height: 2.75rem;
@@ -73,7 +76,8 @@
   transition: background-color 160ms ease;
 }
 
-.actions a:hover {
+.actions > a:hover,
+.actions > button:hover {
   background: var(--purple-100);
 }
 
@@ -169,6 +173,20 @@
 .card h1,
 .card h2 {
   font: var(--text-heading);
+}
+
+.list > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.list > header > button {
+  min-height: 2.75rem;
+  font: var(--text-label);
 }
 
 .gap {

@@ -108,7 +108,7 @@ export async function getOverview(student: Student) {
       label: "Open follow-ups",
       value: open.length ? twoDigits(open.length) : "0",
       note: open.length
-        ? `${open[0].title} · ${open[0].due_on < today ? `overdue ${count(daysBetween(open[0].due_on, today), "day")}` : `due ${shortDate(open[0].due_on)}`}`
+        ? `${open[0].title} · ${!open[0].due_on ? "no date" : open[0].due_on < today ? `overdue ${count(daysBetween(open[0].due_on, today), "day")}` : `due ${shortDate(open[0].due_on)}`}`
         : "No open follow-ups",
       tab: "follow-ups",
     },

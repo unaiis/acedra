@@ -8,7 +8,6 @@ const parts: Record<string, { title: string; body: string }> = {
   performance: { title: "Performance", body: "Results by test type, with missing marks shown as Pending." },
   observations: { title: "Observations", body: "Your notes about this student, and a place to add a new one." },
   "parent-communication": { title: "Parent communication", body: "The parent’s contact, what to say, and the log of every contact." },
-  "follow-ups": { title: "Follow-ups", body: "What was promised, by whom and by when." },
   review: { title: "Review", body: "The evidence for this review, and your decision." },
 };
 

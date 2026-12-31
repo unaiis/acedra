@@ -65,7 +65,7 @@ export function read<T>({ data, error }: Result<T>, what: string): T {
   return data;
 }
 
-const addDays = (day: string, days: number) => {
+export const addDays = (day: string, days: number) => {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
@@ -87,7 +87,7 @@ type FollowUp = {
   student_id: string | null;
   title: string;
   origin: string | null;
-  due_on: string;
+  due_on: string | null;
   owner: { id: string; full_name: string; role: string; subject: string | null };
 };
 type ParentUpdate = {
@@ -115,6 +115,7 @@ export const getOpenWork = cache(async () => {
       .select("id, student_id, title, origin, due_on, owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject)")
       .eq("status", "open")
       .order("due_on")
+      .order("title")
       .overrideTypes<FollowUp[], { merge: false }>(),
     supabase
       .from("parent_updates")
@@ -129,7 +130,7 @@ export const getOpenWork = cache(async () => {
     info,
     reviews: read(reviews, "the review list"),
     followUps: allFollowUps,
-    followUpsDue: allFollowUps.filter((item) => item.student_id && item.due_on <= weekEnd),
+    followUpsDue: allFollowUps.filter((item) => item.student_id && item.due_on && item.due_on <= weekEnd),
     parents: allParents,
     parentsDue: allParents.filter((item) => item.status !== "later"),
   };
@@ -213,7 +214,7 @@ export async function getDashboard() {
     owner.id === person.id ? "Me" : owner.subject ? `${owner.full_name} (${owner.subject})` : owner.full_name;
   const followUpAction = (item: FollowUp) => ({
     label: item.owner.id === person.id ? "Open follow-up" : "View follow-up",
-    href: `/follow-ups/${item.id}`,
+    href: `/follow-ups#${item.id}`,
   });
 
   const idOf = new Map([...codeOf].map(([id, code]) => [code, id]));
@@ -242,7 +243,7 @@ export async function getDashboard() {
           title: followUp.title,
           source: [followUp.origin, `Owner: ${ownerName(followUp)}`].filter(Boolean).join(" · "),
           due: dueText(followUp.due_on),
-          overdue: followUp.due_on < today,
+          overdue: timingOf(followUp.due_on, today) === "overdue",
           action: followUpAction(followUp),
         };
       if (parent)
@@ -311,7 +312,7 @@ export async function getDashboard() {
   const codes = (rows: { student_id: string | null }[]) => [
     ...new Set(rows.flatMap((row) => (row.student_id ? [codeOf.get(row.student_id)!] : []))),
   ];
-  const lateFollowUps = followUpsDue.filter((row) => row.due_on < today).length;
+  const lateFollowUps = followUpsDue.filter((row) => row.due_on! < today).length;
   const lateParents = parentsDue.filter((row) => row.status === "overdue").length;
   const neverContacted = parentsDue.filter((row) => row.status === "never_contacted").length;
   const cards: Card[] = [
@@ -349,7 +350,9 @@ export async function getDashboard() {
 
   const everyone = new Map(deskBatches.flatMap((batch) => batch.students.map((student) => [idOf.get(student.code)!, student])));
   const queueItems = queueRows.flatMap((row): QueueRow[] => {
-    const timing = timingOf(row.due_on, today);
+    // A follow-up can be saved without a date. It waits under Later.
+    const undated = row.kind === "follow_up" && !row.due_on;
+    const timing = undated ? "later" : timingOf(row.due_on, today);
     const base = {
       kind: row.kind,
       timing,
@@ -360,7 +363,9 @@ export async function getDashboard() {
             ? "Today"
             : row.due_on
               ? dueDate(row.due_on)
-              : "This week",
+              : undated
+                ? "No date"
+                : "This week",
     };
     if (row.kind === "assessment") {
       const test = allTests.find((item) => item.id === row.test_id);

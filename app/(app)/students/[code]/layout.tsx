@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
+import { getFormOptions } from "@/lib/follow-ups";
 import { requireMentor } from "@/lib/session";
 import { getStudent } from "@/lib/student";
 import { Actions, BackLink, Tabs } from "./tabs";
@@ -16,6 +17,7 @@ export default async function ProfileLayout({ children, params }: Props) {
   const { person } = await requireMentor();
   const student = await getStudent((await params).code);
   if (!student) notFound();
+  const options = await getFormOptions();
   return (
     <div className={styles.page}>
       <BackLink />
@@ -28,7 +30,10 @@ export default async function ProfileLayout({ children, params }: Props) {
             {student.code} · {student.batches.name} · Roll {student.roll_no} · Mentor: {person.full_name}
           </p>
         </div>
-        <Actions code={student.code} />
+        <Actions
+          options={options}
+          student={{ code: student.code, name: student.full_name, photo: student.photo_path, batch: student.batches.name }}
+        />
       </header>
       <Tabs code={student.code} />
       {children}

@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { NewFollowUp } from "@/components/new-follow-up";
 import styles from "./profile.module.css";
 
 const tabs = [
@@ -34,8 +36,14 @@ export function TabLink({ code, slug, ...props }: { code: string; slug: string }
 
 export function Tabs({ code }: { code: string }) {
   const here = usePathname().split("/")[3] ?? "";
+  const bar = useRef<HTMLElement>(null);
+  // On a narrow screen the bar scrolls sideways: keep the open tab in sight.
+  useEffect(() => {
+    const tab = bar.current?.querySelector<HTMLElement>("[aria-current]");
+    if (tab) bar.current!.scrollLeft = tab.offsetLeft - (bar.current!.clientWidth - tab.offsetWidth) / 2;
+  }, [here]);
   return (
-    <nav className={styles.tabs} aria-label="Student profile">
+    <nav ref={bar} className={styles.tabs} aria-label="Student profile">
       {tabs.map(({ slug, label }) => (
         <TabLink key={slug} code={code} slug={slug} aria-current={slug === here ? "page" : undefined}>
           {label}
@@ -45,14 +53,15 @@ export function Tabs({ code }: { code: string }) {
   );
 }
 
-export function Actions({ code }: { code: string }) {
+export function Actions({ student, options }: Required<Pick<React.ComponentProps<typeof NewFollowUp>, "student" | "options">>) {
+  const { code } = student;
   const here = usePathname().split("/")[3];
   return (
     <div className={styles.actions}>
       <TabLink code={code} slug="observations">
         Add observation
       </TabLink>
-      <Link href={`/follow-ups/new?student=${code}`}>New follow-up</Link>
+      <NewFollowUp student={student} options={options} />
       {here !== "parent-communication" && (
         <TabLink code={code} slug="parent-communication" className={styles.light}>
           Prepare parent update

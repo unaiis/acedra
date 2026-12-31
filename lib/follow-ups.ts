@@ -1,0 +1,131 @@
+import "server-only";
+import { cache } from "react";
+import { addDays, daysBetween, getOpenWork, read, timingOf } from "./dashboard";
+import { count, dueDate, shortDate } from "./format";
+import { getMyBatches } from "./onboarding";
+import { requireMentor } from "./session";
+
+export type Owner = { id: string; name: string };
+export type FormOptions = {
+  teachers: Owner[];
+  hasHead: boolean;
+  today: string;
+  days: { value: string; label: string }[];
+};
+
+type PersonRow = { id: string; full_name: string; role: string; subject: string | null };
+
+export const ownerName = (owner: PersonRow, me: string) =>
+  owner.id === me ? "Me" : owner.subject ? `${owner.full_name} (${owner.subject})` : owner.full_name;
+
+/** Who can own a follow-up besides the mentor, and the quick dates. */
+export const getFormOptions = cache(async (): Promise<FormOptions> => {
+  const { supabase, person } = await requireMentor();
+  const [{ info }, people] = await Promise.all([
+    getOpenWork(),
+    supabase
+      .from("people")
+      .select("id, full_name, role, subject")
+      .in("role", ["teacher", "admin"])
+      .order("full_name")
+      .overrideTypes<PersonRow[], { merge: false }>(),
+  ]);
+  const staff = read(people, "staff");
+  const today = info.sample_today;
+  return {
+    teachers: staff.filter((row) => row.role === "teacher").map((row) => ({ id: row.id, name: ownerName(row, person.id) })),
+    hasHead: staff.some((row) => row.role === "admin"),
+    today,
+    days: [
+      { value: addDays(today, 1), label: "Tomorrow" },
+      { value: addDays(today, 2), label: dueDate(addDays(today, 2)) },
+    ],
+  };
+});
+
+/** For choosing a student when the form is not opened from a profile. */
+export async function getStudentChoices() {
+  const { supabase } = await requireMentor();
+  return (await getMyBatches(supabase)).map((batch) => ({
+    name: batch.name,
+    students: batch.students.map(({ code, name }) => ({ code, name })),
+  }));
+}
+
+export type Status = "open" | "completed" | "cancelled";
+export type FollowUpRow = {
+  id: string;
+  student: { code: string; name: string; photo: string | null; batch: string };
+  title: string;
+  detail: string | null;
+  note: string | null;
+  type: string;
+  owner: string;
+  ownerKind: "me" | "teacher" | "other";
+  due: string;
+  timing: "overdue" | "today" | "week" | "later" | "none";
+  status: Status;
+};
+
+type Row = {
+  id: string;
+  title: string;
+  type: string;
+  origin: string | null;
+  note: string | null;
+  due_on: string | null;
+  status: Status;
+  close_note: string | null;
+  closed_on: string | null;
+  owner: PersonRow;
+  students: { code: string; full_name: string; photo_path: string | null; batches: { name: string } };
+};
+
+/** Every follow-up about my students, or about one of them. Open ones by due date, closed ones newest first. */
+export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
+  const { supabase, person } = await requireMentor();
+  let query = supabase
+    .from("follow_ups")
+    .select(
+      `id, title, type, origin, note, due_on, status, close_note, closed_on,
+       owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject),
+       students!inner (code, full_name, photo_path, batches (name))`,
+    );
+  if (code) query = query.eq("students.code", code);
+  const [{ info }, result] = await Promise.all([
+    getOpenWork(),
+    query.order("due_on").order("title").overrideTypes<Row[], { merge: false }>(),
+  ]);
+  const today = info.sample_today;
+  const rows = read(result, "follow-ups");
+  const open = rows.filter((row) => row.status === "open");
+  const closed = rows.filter((row) => row.status !== "open").sort((a, b) => b.closed_on!.localeCompare(a.closed_on!));
+  return [...open, ...closed].map((row) => {
+    const timing = row.due_on ? timingOf(row.due_on, today) : "none";
+    const isOpen = row.status === "open";
+    return {
+      id: row.id,
+      student: {
+        code: row.students.code,
+        name: row.students.full_name,
+        photo: row.students.photo_path,
+        batch: row.students.batches.name,
+      },
+      title: row.title,
+      detail: isOpen ? row.origin : `${row.status === "cancelled" ? "Cancelled" : "Closed"} ${shortDate(row.closed_on!)}: ${row.close_note}`,
+      note: row.note,
+      type: row.type,
+      owner: ownerName(row.owner, person.id),
+      ownerKind: row.owner.id === person.id ? "me" : row.owner.role === "teacher" ? "teacher" : "other",
+      due: !row.due_on
+        ? "No date"
+        : isOpen && timing === "overdue"
+          ? `Overdue · ${count(daysBetween(row.due_on, today), "day")}`
+          : isOpen && timing === "today"
+            ? "Today"
+            : shortDate(row.due_on),
+      timing,
+      status: row.status,
+    };
+  });
+}

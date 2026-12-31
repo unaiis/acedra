@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { Brand } from "@/components/brand";
 import { DemoLabel } from "@/components/demo-label";
 import { Icon } from "@/components/icon";
+import { ToastProvider } from "@/components/toast";
 import { getFreshness, getOpenWork } from "@/lib/dashboard";
 import { requireMentor } from "@/lib/session";
 import { NavLink } from "./nav-link";
@@ -104,7 +105,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </p>
         </div>
         <main id="content" tabIndex={-1} className={styles.content}>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </main>
       </div>
     </div>
