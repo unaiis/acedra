@@ -60,7 +60,7 @@ export type RecentTest = {
 const typeName: Record<string, string> = { weekly: "Weekly", unit: "Unit test", mock: "Mock", dpp: "DPP" };
 
 type Result<T> = { data: T | null; error: { message: string } | null };
-function read<T>({ data, error }: Result<T>, what: string): T {
+export function read<T>({ data, error }: Result<T>, what: string): T {
   if (error || data === null) throw new Error(`Could not read ${what}: ${error?.message ?? "nothing came back"}`);
   return data;
 }
@@ -70,11 +70,11 @@ const addDays = (day: string, days: number) => {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 /** Weeks run from Monday to Sunday. */
 const endOfWeek = (day: string) => addDays(day, (7 - new Date(`${day}T00:00:00Z`).getUTCDay()) % 7);
 
-function timingOf(due: string | null, today: string): Timing {
+export function timingOf(due: string | null, today: string): Timing {
   if (!due) return "week";
   if (due < today) return "overdue";
   if (due === today) return "today";
@@ -234,7 +234,7 @@ export async function getDashboard() {
           source: `${review.source} · ${shortDate(review.source_date)}`,
           due: dueText(review.due_on),
           overdue: timingOf(review.due_on, today) === "overdue",
-          action: { label: "Open review", href: `/students/${student.code}/review` },
+          action: { label: "Open review", href: `/students/${student.code}/review?from=dashboard` },
         };
       if (followUp)
         reasons.follow_up = {
@@ -254,7 +254,7 @@ export async function getDashboard() {
             : "No parent contact on record",
           due: dueText(parent.due_on) ?? "Not contacted",
           overdue: parent.status === "overdue",
-          action: { label: "Prepare update", href: `/students/${student.code}/parent-update` },
+          action: { label: "Prepare update", href: `/students/${student.code}/parent-communication?from=dashboard` },
         };
       const score =
         summary?.test_status === "entered"

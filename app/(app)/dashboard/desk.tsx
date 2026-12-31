@@ -243,7 +243,7 @@ export function Desk({ batches, cards, pendingTests, startWith, showTips }: Prop
 }
 
 function StudentPanel({ student, reason }: { student: DeskStudent; reason?: Reason }) {
-  const profile = `/students/${student.code}`;
+  const profile = `/students/${student.code}?from=dashboard`;
   return (
     <>
       <header className={styles.who}>

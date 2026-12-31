@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import styles from "./profile.module.css";
+
+const tabs = [
+  { slug: "", label: "Overview" },
+  { slug: "attendance", label: "Attendance" },
+  { slug: "performance", label: "Performance" },
+  { slug: "observations", label: "Observations" },
+  { slug: "parent-communication", label: "Parent communication" },
+  { slug: "follow-ups", label: "Follow-ups" },
+];
+
+/** Back goes to the page the mentor came from, also after changing tabs. */
+function useFrom() {
+  return useSearchParams().get("from") === "dashboard";
+}
+
+export function BackLink() {
+  const dashboard = useFrom();
+  return (
+    <Link className={styles.back} href={dashboard ? "/dashboard" : "/students"}>
+      <span aria-hidden="true">‹</span> {dashboard ? "Back to dashboard" : "Back to My students"}
+    </Link>
+  );
+}
+
+export function TabLink({ code, slug, ...props }: { code: string; slug: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
+  const query = useFrom() ? "?from=dashboard" : "";
+  return <Link href={`/students/${code}${slug && `/${slug}`}${query}`} scroll={false} {...props} />;
+}
+
+export function Tabs({ code }: { code: string }) {
+  const here = usePathname().split("/")[3] ?? "";
+  return (
+    <nav className={styles.tabs} aria-label="Student profile">
+      {tabs.map(({ slug, label }) => (
+        <TabLink key={slug} code={code} slug={slug} aria-current={slug === here ? "page" : undefined}>
+          {label}
+        </TabLink>
+      ))}
+    </nav>
+  );
+}
+
+export function Actions({ code }: { code: string }) {
+  const here = usePathname().split("/")[3];
+  return (
+    <div className={styles.actions}>
+      <TabLink code={code} slug="observations">
+        Add observation
+      </TabLink>
+      <Link href={`/follow-ups/new?student=${code}`}>New follow-up</Link>
+      {here !== "parent-communication" && (
+        <TabLink code={code} slug="parent-communication" className={styles.light}>
+          Prepare parent update
+        </TabLink>
+      )}
+    </div>
+  );
+}
