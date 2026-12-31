@@ -1,0 +1,176 @@
+.table,
+.table tbody {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.table tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 14.75fr) minmax(0, 6fr) minmax(0, 8.5fr) minmax(0, 10.4fr) minmax(0, 9.75fr) minmax(7rem, 7.9fr) minmax(8.75rem, 8.75fr);
+  align-items: center;
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+}
+
+.table thead tr {
+  padding-block: 0;
+}
+
+.table tbody tr {
+  min-height: 4rem;
+  border-radius: 1rem;
+  background: var(--surface-soft);
+  transition: background-color 160ms ease;
+}
+
+.table tbody tr:hover {
+  background: var(--purple-50);
+}
+
+.table th {
+  padding: 0 var(--space-2) 0 0;
+  color: var(--ink-soft);
+  font: var(--text-body);
+  text-align: left;
+}
+
+.table td {
+  min-width: 0;
+  padding: 0 var(--space-2) 0 0;
+}
+
+.table strong {
+  display: block;
+  font: var(--text-label);
+}
+
+.table td span {
+  color: var(--ink-soft);
+}
+
+.table .student {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.student > div {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.student a {
+  color: var(--ink);
+  font: var(--text-label);
+  text-decoration: none;
+}
+
+/* The link covers the row, so the whole row can be clicked. */
+.student a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  content: "";
+}
+
+.student a:focus-visible {
+  outline: none;
+}
+
+.student a:focus-visible::after {
+  outline: 3px solid var(--purple-600);
+  outline-offset: 2px;
+}
+
+.phone {
+  display: none;
+}
+
+.status em {
+  display: inline-block;
+  padding: var(--space-1) 0.625rem;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.status .review {
+  background: var(--purple-100);
+  color: var(--purple-700);
+}
+
+.status .overdue {
+  background: var(--overdue-bg);
+  color: var(--overdue-text);
+}
+
+@media (max-width: 78rem) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .table .student {
+    grid-column: 1 / 4;
+  }
+
+  .phone {
+    display: inline;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .status {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .fact {
+    grid-row: 2;
+  }
+
+  .fact::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--ink-soft);
+  }
+}
+
+/* A phone shows who and what is open, as in the mobile design. The figures are on the profile. */
+@media (max-width: 40rem) {
+  .table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-3);
+  }
+
+  .table .student {
+    grid-column: 1;
+  }
+
+  .status {
+    grid-column: 2;
+  }
+
+  .table td {
+    padding: 0;
+  }
+
+  .fact,
+  .status > span {
+    display: none;
+  }
+}

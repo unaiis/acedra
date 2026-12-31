@@ -16,29 +16,37 @@ const tabs = [
 ];
 
 /** Back goes to the page the mentor came from, also after changing tabs. */
-const places: Record<string, string> = {
-  dashboard: "dashboard",
-  "follow-ups": "Follow-ups",
-  "parent-communication": "Parent communication",
-};
-function useFrom() {
-  const from = useSearchParams().get("from") ?? "";
-  return Object.hasOwn(places, from) ? from : null;
+function usePlace(): { name: string; href: string } {
+  const params = useSearchParams();
+  const code = usePathname().split("/")[2];
+  switch (params.get("from")) {
+    case "dashboard":
+      return { name: "dashboard", href: "/dashboard" };
+    case "follow-ups":
+      return { name: "Follow-ups", href: "/follow-ups" };
+    case "parent-communication":
+      return { name: "Parent communication", href: "/parent-communication" };
+    case "review":
+      return { name: "Review list", href: `/students?view=review&student=${code}` };
+    case "search":
+      return { name: "search results", href: `/search?q=${encodeURIComponent(params.get("q") ?? "")}` };
+    default:
+      return { name: "My students", href: "/students" };
+  }
 }
 
 export function BackLink() {
-  const from = useFrom();
+  const { name, href } = usePlace();
   return (
-    <Link className={styles.back} href={from ? `/${from}` : "/students"}>
-      <span aria-hidden="true">‹</span> Back to {from ? places[from] : "My students"}
+    <Link className={styles.back} href={href}>
+      <span aria-hidden="true">‹</span> Back to {name}
     </Link>
   );
 }
 
 export function TabLink({ code, slug, ...props }: { code: string; slug: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
-  const from = useFrom();
-  const query = from ? `?from=${from}` : "";
-  return <Link href={`/students/${code}${slug && `/${slug}`}${query}`} scroll={false} {...props} />;
+  const query = useSearchParams().toString();
+  return <Link href={`/students/${code}${slug && `/${slug}`}${query && `?${query}`}`} scroll={false} {...props} />;
 }
 
 export function Tabs({ code }: { code: string }) {

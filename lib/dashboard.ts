@@ -61,7 +61,7 @@ export type RecentTest = {
   href: string;
 };
 
-const typeName: Record<string, string> = { weekly: "Weekly", unit: "Unit test", mock: "Mock", dpp: "DPP" };
+export const typeName: Record<string, string> = { weekly: "Weekly", unit: "Unit test", mock: "Mock", dpp: "DPP" };
 
 type Result<T> = { data: T | null; error: { message: string } | null };
 export function read<T>({ data, error }: Result<T>, what: string): T {
@@ -251,7 +251,7 @@ export async function getDashboard() {
           source: `${review.source} · ${shortDate(review.source_date)}`,
           due: dueText(review.due_on),
           overdue: timingOf(review.due_on, today) === "overdue",
-          action: { label: "Open review", href: `/students/${student.code}/review?from=dashboard` },
+          action: { label: "Open review", href: `/students?view=review&student=${student.code}&from=dashboard` },
         };
       if (followUp)
         reasons.follow_up = {

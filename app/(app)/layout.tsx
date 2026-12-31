@@ -4,11 +4,11 @@ import { signOut } from "@/app/actions/auth";
 import { Avatar } from "@/components/avatar";
 import { Brand } from "@/components/brand";
 import { DemoLabel } from "@/components/demo-label";
-import { Icon } from "@/components/icon";
 import { ToastProvider } from "@/components/toast";
 import { getFreshness, getOpenWork } from "@/lib/dashboard";
 import { requireMentor } from "@/lib/session";
 import { NavLink } from "./nav-link";
+import { SearchBox } from "./search-box";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./layout.module.css";
 
@@ -94,10 +94,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
       <div className={styles.main}>
         <div className={styles.topbar}>
-          <Link className={styles.search} href="/search">
-            <Icon name="search" size={16} />
-            Search students, assessments…
-          </Link>
+          <Suspense fallback={<div className={styles.search} />}>
+            <SearchBox />
+          </Suspense>
           <p className={styles.fresh}>
             <Suspense fallback="Getting the latest records…">
               <Freshness />

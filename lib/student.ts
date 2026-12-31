@@ -10,13 +10,14 @@ type Result = {
   score: number | null;
   accuracy: number | null;
   updated_on: string | null;
-  tests: { name: string; type: string; held_on: string; max_score: number };
+  tests: { name: string; type: string; held_on: string; max_score: number; owner_label: string };
 };
 export type Student = {
   id: string;
   code: string;
   full_name: string;
   roll_no: number;
+  joined_on: string;
   photo_path: string | null;
   batches: { name: string };
   attendance: { class_date: string; status: "present" | "absent" | "leave"; updated_at: string }[];
@@ -34,6 +35,7 @@ export type Student = {
     author: { id: string; full_name: string };
   }[];
   follow_ups: { title: string; closed_on: string | null; status: string }[];
+  correction_requests: { record: string; status: string; decides: string; requested_on: string }[];
 };
 
 export const categoryName: Record<string, string> = {
@@ -49,13 +51,14 @@ export const getStudent = cache(async (code: string) => {
   const { data, error } = await supabase
     .from("students")
     .select(
-      `id, code, full_name, roll_no, photo_path, batches (name),
+      `id, code, full_name, roll_no, joined_on, photo_path, batches (name),
        attendance (class_date, status, updated_at),
-       results (status, score, accuracy, updated_on, tests (name, type, held_on, max_score)),
+       results (status, score, accuracy, updated_on, tests (name, type, held_on, max_score, owner_label)),
        observations (category, note, noted_on, author:people (id, full_name)),
        guardians (id, full_name, relation, phone_masked, verified),
        parent_contacts (id, relation, channel, outcome, note, contacted_on, created_at, author:people (id, full_name)),
-       follow_ups (title, closed_on, status)`,
+       follow_ups (title, closed_on, status),
+       correction_requests (record, status, decides, requested_on)`,
     )
     .eq("code", code)
     .gte("attendance.class_date", `${today.slice(0, 7)}-01`)

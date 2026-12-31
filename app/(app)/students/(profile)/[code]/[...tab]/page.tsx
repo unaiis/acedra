@@ -7,7 +7,6 @@ const parts: Record<string, { title: string; body: string }> = {
   attendance: { title: "Attendance", body: "Every class this month, who entered it and when." },
   performance: { title: "Performance", body: "Results by test type, with missing marks shown as Pending." },
   observations: { title: "Observations", body: "Your notes about this student, and a place to add a new one." },
-  review: { title: "Review", body: "The evidence for this review, and your decision." },
 };
 
 export default async function ComingPart({ params }: { params: Promise<{ code: string; tab: string[] }> }) {

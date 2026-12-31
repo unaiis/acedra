@@ -46,7 +46,7 @@ function Form({ options, student, choices, onSaved }: Omit<Props, "className"> &
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const path = usePathname();
-  const from = useSearchParams().get("from");
+  const query = useSearchParams().toString();
   const toast = useToast();
   const [saving, startSaving] = useTransition();
   const [errors, setErrors] = useState<Errors>({});
@@ -76,7 +76,7 @@ function Form({ options, student, choices, onSaved }: Omit<Props, "className"> &
         undo: () => undoFollowUp(saved),
         undone: "Follow-up removed",
       });
-      if (path !== list || !student) router.push(from && student ? `${list}?from=${from}` : list, { scroll: false });
+      if (path !== list || !student) router.push(query && student ? `${list}?${query}` : list, { scroll: false });
     });
   }
 
