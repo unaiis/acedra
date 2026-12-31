@@ -1,0 +1,61 @@
+/* Design tokens, taken from the final Figma screens. Change values here, not in components. */
+:root {
+  /* Text */
+  --ink: #181818;
+  --ink-soft: #515151;
+  --on-dark: #ffffff;
+
+  /* Purple: the brand, links and selected choices */
+  --purple-900: #2f1c5c;
+  --purple-800: #462a80;
+  --purple-700: #5a3a9e;
+  --purple-600: #7554b8;
+  --purple-300: #ddcff2;
+  --purple-200: #e4d8f6;
+  --purple-100: #eee7fb;
+  --purple-50: #f1ecfa;
+
+  /* Surfaces and lines */
+  --surface: #ffffff;
+  --surface-soft: #f5f4f9;
+  --line: #d1d1d1;
+  --panel: linear-gradient(135deg, #452a80, #7554b8);
+  --page: linear-gradient(135deg, #cdb8f0, #e6dbf8 60%, #f7f3fd);
+
+  /* Status: each colour has one meaning, always with a word next to it */
+  --done-text: #13734a;
+  --done-bg: #e4f5ec;
+  --done-mark: #3fbf84;
+  --pending-text: #8a5a00;
+  --pending-bg: #fdf1d6;
+  --overdue-text: #b3121d;
+  --overdue-bg: #fde7e8;
+
+  /* Type: size and line height */
+  --text-small: 400 0.75rem/1rem var(--font);
+  --text-body: 400 0.875rem/1.25rem var(--font);
+  --text-label: 500 0.875rem/1.25rem var(--font);
+  --text-lead: 400 1rem/1.5rem var(--font);
+  --text-button: 500 1rem/1.5rem var(--font);
+  --text-heading: 500 1.25rem/1.75rem var(--font);
+  --text-title: 500 1.5rem/2rem var(--font);
+  --text-display: 600 2.25rem/1.22 var(--font);
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-14: 3.5rem;
+
+  /* Corners and shadow */
+  --radius-chip: 0.75rem;
+  --radius-field: 1rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 1.75rem;
+  --radius-button: 1.625rem;
+  --shadow-card: 0 8px 24px rgb(117 84 184 / 7%);
+}

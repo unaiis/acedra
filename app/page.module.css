@@ -1,0 +1,91 @@
+.page {
+  display: grid;
+  gap: var(--space-8);
+  width: min(100% - 2.5rem, 45rem);
+  margin-inline: auto;
+  padding-block: var(--space-8) var(--space-14);
+}
+
+.page h2 {
+  font: var(--text-title);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brandName {
+  font: var(--text-button);
+}
+
+.brandNote {
+  color: var(--ink-soft);
+  font: var(--text-small);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(1.5rem, 6vw, 3.5rem);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  color: var(--on-dark);
+}
+
+.panel h1 {
+  font: var(--text-display);
+  text-wrap: balance;
+}
+
+.panel p {
+  font: var(--text-lead);
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  min-height: 8.5rem;
+  margin-top: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  font: var(--text-button);
+}
+
+.chipDone,
+.chipOverdue {
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-chip);
+  font: var(--text-label);
+}
+
+.chipDone {
+  background: var(--done-bg);
+  color: var(--done-text);
+}
+
+.chipOverdue {
+  background: var(--overdue-bg);
+  color: var(--overdue-text);
+}
