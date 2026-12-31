@@ -3,7 +3,9 @@ import Link from "next/link";
 import { fullDate } from "@/lib/format";
 import { getDashboard, type RecentTest } from "@/lib/dashboard";
 import { requireMentor } from "@/lib/session";
+import { CloseFollowUpProvider } from "@/components/close-follow-up";
 import { Icon } from "@/components/icon";
+import { getFormOptions } from "@/lib/follow-ups";
 import { Desk } from "./desk";
 import { Queue } from "./queue";
 import styles from "./dashboard.module.css";
@@ -12,7 +14,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const { person } = await requireMentor();
-  const [{ from, tips }, desk] = await Promise.all([searchParams, getDashboard()]);
+  const [{ from, tips }, desk, options] = await Promise.all([searchParams, getDashboard(), getFormOptions()]);
 
   return (
     <div className={styles.page}>
@@ -20,14 +22,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <h1>Good morning, {person.full_name}</h1>
         <p className={styles.lead}>Here’s what needs your attention today · {fullDate(desk.today)}</p>
       </header>
-      <Desk
-        batches={desk.batches}
-        cards={desk.cards}
-        pendingTests={desk.pendingTests}
-        startWith={desk.queue.find((row) => row.student)?.student?.code ?? null}
-        showTips={from === "welcome" || tips === "1"}
-      />
-      <Queue rows={desk.queue} />
+      <CloseFollowUpProvider options={options}>
+        <Desk
+          batches={desk.batches}
+          cards={desk.cards}
+          pendingTests={desk.pendingTests}
+          startWith={desk.queue.find((row) => row.student)?.student?.code ?? null}
+          showTips={from === "welcome" || tips === "1"}
+        />
+        <Queue rows={desk.queue} />
+      </CloseFollowUpProvider>
       <Recent tests={desk.recent} />
     </div>
   );

@@ -1,4 +1,5 @@
 import { Avatar } from "./avatar";
+import { CloseFollowUpButton } from "./close-follow-up";
 import type { FollowUpRow } from "@/lib/follow-ups";
 import Link from "next/link";
 import styles from "./follow-up-table.module.css";
@@ -14,8 +15,9 @@ const statusName = { open: "Open", completed: "Completed", cancelled: "Cancelled
 
 /** One list for the Follow-ups page and for one student. Roles are written out so it stays a table when it stacks on a phone. */
 export function FollowUpTable({ rows, label, oneStudent = false }: { rows: FollowUpRow[]; label: string; oneStudent?: boolean }) {
+  const canClose = rows.some((row) => row.closing);
   return (
-    <table role="table" aria-label={label} className={`${styles.table} ${oneStudent ? styles.one : ""}`}>
+    <table role="table" aria-label={label} className={`${styles.table} ${oneStudent ? styles.one : ""} ${canClose ? styles.canClose : ""}`}>
       <thead role="rowgroup">
         <tr role="row">
           {!oneStudent && <th role="columnheader">Student</th>}
@@ -24,6 +26,11 @@ export function FollowUpTable({ rows, label, oneStudent = false }: { rows: Follo
           <th role="columnheader">Owner</th>
           <th role="columnheader">Due</th>
           {oneStudent && <th role="columnheader">Status</th>}
+          {canClose && (
+            <th role="columnheader">
+              <span className="sr-only">Action</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody role="rowgroup">
@@ -57,6 +64,15 @@ export function FollowUpTable({ rows, label, oneStudent = false }: { rows: Follo
             {oneStudent && (
               <td role="cell">
                 <span className={row.status === "completed" ? styles.done : undefined}>{statusName[row.status]}</span>
+              </td>
+            )}
+            {canClose && (
+              <td role="cell">
+                {row.closing && (
+                  <CloseFollowUpButton className={styles.action} item={row.closing} aria-label={`Close follow-up: ${row.title}, ${row.student.name}`}>
+                    Close follow-up
+                  </CloseFollowUpButton>
+                )}
               </td>
             )}
           </tr>

@@ -1,0 +1,72 @@
+.drawer {
+  width: min(30rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 1.75rem 0 0 1.75rem;
+  background: var(--surface);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.drawer[open] {
+  animation: slide 240ms ease-out;
+}
+
+.drawer::backdrop {
+  background: rgb(24 24 24 / 32%);
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(3rem);
+    opacity: 0;
+  }
+}
+
+.inside {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 100%;
+  align-content: start;
+  padding: var(--space-8);
+}
+
+.inside > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inside h2 {
+  font: var(--text-title);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--purple-100);
+}
+
+@media (max-width: 36rem) {
+  .drawer {
+    border-radius: 0;
+  }
+
+  .inside {
+    padding: var(--space-5) var(--space-4) var(--space-8);
+  }
+}

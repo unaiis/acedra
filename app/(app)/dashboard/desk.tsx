@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { CloseFollowUpButton } from "@/components/close-follow-up";
 import type { Card, DeskStudent, PendingTest, Reason } from "@/lib/dashboard";
 import { count, twoDigits } from "@/lib/format";
 import { useHighlight } from "./highlight";
@@ -277,11 +278,16 @@ function StudentPanel({ student, reason }: { student: DeskStudent; reason?: Reas
         ))}
       </dl>
       <div className={styles.actions}>
-        {reason && (
-          <Link className={styles.main} href={reason.action.href}>
-            {reason.action.label}
-          </Link>
-        )}
+        {reason &&
+          (reason.closing ? (
+            <CloseFollowUpButton className={styles.main} item={reason.closing}>
+              {reason.action.label}
+            </CloseFollowUpButton>
+          ) : (
+            <Link className={styles.main} href={reason.action.href}>
+              {reason.action.label}
+            </Link>
+          ))}
         <Link className={reason ? styles.second : styles.main} href={profile}>
           Open profile
         </Link>

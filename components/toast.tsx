@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useTransition } from "react";
 import styles from "./toast.module.css";
 
-type Message = { title: string; detail?: string; undo?: () => Promise<boolean>; undone?: string };
+type Message = { title: string; detail?: string; undo?: () => Promise<boolean>; undone?: string; undoneDetail?: string };
 const ToastContext = createContext<(message: Message) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
 
@@ -25,10 +25,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [message, held, busy]);
 
-  function undo({ undo: run, undone, detail }: Message) {
+  function undo({ undo: run, undone, detail, undoneDetail = detail }: Message) {
     startUndo(async () => {
       const done = await run!().catch(() => false);
-      show(done ? { title: undone ?? "Undone", detail } : { title: "Undo did not work", detail: "It is still saved." });
+      show(done ? { title: undone ?? "Undone", detail: undoneDetail } : { title: "Undo did not work", detail: "It is still saved." });
     });
   }
 

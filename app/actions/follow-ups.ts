@@ -5,10 +5,11 @@ import { dueDate, shortDate } from "@/lib/format";
 import { getInfo } from "@/lib/onboarding";
 import { requireMentor } from "@/lib/session";
 
-export type FieldName = "student" | "title" | "type" | "owner" | "teacher" | "due" | "note";
-export type SaveResult =
-  | { ok: true; id: string; student: string; code: string; due: string }
-  | { ok: false; errors: Partial<Record<FieldName | "form", string>> };
+export type FieldName = "outcome" | "closeNote" | "student" | "title" | "type" | "owner" | "teacher" | "due" | "note";
+export type Errors = Partial<Record<FieldName | "form", string>>;
+type Failed = { ok: false; errors: Errors };
+export type SaveResult = { ok: true; id: string; student: string; code: string; due: string } | Failed;
+export type CloseResult = { ok: true; contact: string | null; next: string | null } | Failed;
 
 const types = ["review", "support", "parent_concern", "other"];
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -18,7 +19,8 @@ function isDay(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 
-export async function createFollowUp(form: FormData): Promise<SaveResult> {
+/** Reads and checks the follow-up fields. Used for a new follow-up and for the next one after closing. */
+async function checkFields(form: FormData) {
   const { supabase, person } = await requireMentor();
   const code = text(form, "student");
   const title = text(form, "title");
@@ -36,10 +38,10 @@ export async function createFollowUp(form: FormData): Promise<SaveResult> {
   ]);
   if (student.error || staff.error) {
     console.error("Follow-up form was not checked:", student.error?.message ?? staff.error?.message);
-    return { ok: false, errors: { form: "The follow-up was not saved. Try again in a few minutes." } };
+    return { errors: { form: "The follow-up was not saved. Try again in a few minutes." } satisfies Errors };
   }
 
-  const errors: Partial<Record<FieldName, string>> = {};
+  const errors: Errors = {};
   if (!student.data) errors.student = "Choose a student.";
   if (!title) errors.title = "Write what needs doing.";
   else if (title.length > 200) errors.title = "Use 200 characters or fewer. Put the details in the note.";
@@ -56,20 +58,23 @@ export async function createFollowUp(form: FormData): Promise<SaveResult> {
   if (due !== "none" && !isDay(due)) errors.due = "Choose a date.";
   else if (due !== "none" && due < today) errors.due = `Choose ${shortDate(today)} or a later day.`;
   if (note.length > 2000) errors.note = "Use 2,000 characters or fewer.";
-  if (Object.keys(errors).length || !student.data) return { ok: false, errors };
+  if (Object.keys(errors).length || !student.data) return { errors };
+  return {
+    code,
+    student: student.data,
+    today,
+    fields: { title, type, owner_id: ownerId, due_on: due === "none" ? null : due, note: note || null },
+  };
+}
 
+export async function createFollowUp(form: FormData): Promise<SaveResult> {
+  const { supabase, person } = await requireMentor();
+  const checked = await checkFields(form);
+  if (checked.errors) return { ok: false, errors: checked.errors };
+  const { code, student, today, fields } = checked;
   const { data, error } = await supabase
     .from("follow_ups")
-    .insert({
-      student_id: student.data.id,
-      title,
-      type,
-      origin: `Added by you, ${shortDate(today)}`,
-      owner_id: ownerId,
-      created_by: person.id,
-      due_on: due === "none" ? null : due,
-      note: note || null,
-    })
+    .insert({ ...fields, student_id: student.id, origin: `Added by you, ${shortDate(today)}`, created_by: person.id })
     .select("id")
     .single<{ id: string }>();
   if (error) {
@@ -81,8 +86,8 @@ export async function createFollowUp(form: FormData): Promise<SaveResult> {
     ok: true,
     id: data.id,
     code,
-    student: student.data.full_name,
-    due: due === "none" ? "no due date" : `due ${dueDate(due)}`,
+    student: student.full_name,
+    due: fields.due_on ? `due ${dueDate(fields.due_on)}` : "no due date",
   };
 }
 
@@ -93,4 +98,78 @@ export async function undoFollowUp(id: string): Promise<boolean> {
   if (error) console.error("Undo did not work:", error.code, error.message);
   revalidatePath("/", "layout");
   return Boolean(data?.length);
+}
+
+const outcomes = ["resolved", "partly_resolved", "not_resolved", "no_longer_needed"];
+type Closing = {
+  type: string;
+  owner_id: string;
+  students: { code: string; guardians: { relation: string; verified: boolean }[] };
+};
+
+/** Closes or cancels with a note. The contact log and the next follow-up are saved with it, or nothing is. */
+export async function closeFollowUp(form: FormData): Promise<CloseResult> {
+  const { supabase, person } = await requireMentor();
+  const id = text(form, "followUp");
+  const outcome = text(form, "outcome");
+  const note = text(form, "closeNote");
+  const errors: Errors = {};
+  if (!outcomes.includes(outcome)) errors.outcome = "Choose how it went.";
+  if (!note) errors.closeNote = outcome === "no_longer_needed" ? "Write why it is no longer needed." : "Write what happened.";
+  else if (note.length > 2000) errors.closeNote = "Use 2,000 characters or fewer.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+
+  const { data: item, error: readError } = await supabase
+    .from("follow_ups")
+    .select("type, owner_id, students (code, guardians (relation, verified))")
+    .eq("id", id)
+    .eq("status", "open")
+    .maybeSingle()
+    .overrideTypes<Closing, { merge: false }>();
+  if (readError) {
+    console.error("Follow-up was not read before closing:", readError.code, readError.message);
+    return { ok: false, errors: { form: "Nothing was saved. Try again in a few minutes. What you wrote is still here." } };
+  }
+  if (!item) return { ok: false, errors: { form: "This follow-up is already closed. Reload the page to see it." } };
+
+  let nextStep = null;
+  if (outcome === "partly_resolved" || outcome === "not_resolved") {
+    form.set("student", item.students.code);
+    const checked = await checkFields(form);
+    if (checked.errors) return { ok: false, errors: checked.errors };
+    nextStep = { ...checked.fields, origin: `Next step, added ${shortDate(checked.today)}` };
+  }
+  const calledParent = form.has("log") && outcome !== "no_longer_needed" && item.type === "parent_concern" && item.owner_id === person.id;
+  const guardian = [...item.students.guardians].sort((a, b) => Number(b.verified) - Number(a.verified)).at(0);
+
+  const { data, error } = await supabase.rpc("close_follow_up", {
+    follow_up: id,
+    outcome,
+    note,
+    contact_relation: calledParent ? (guardian?.relation ?? null) : null,
+    next_step: nextStep,
+  });
+  if (error) {
+    console.error("Follow-up was not closed:", error.code, error.message);
+    return {
+      ok: false,
+      errors: {
+        form:
+          error.message === "not_open"
+            ? "This follow-up is already closed. Reload the page to see it."
+            : "Nothing was saved. Try again in a few minutes. What you wrote is still here.",
+      },
+    };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, ...(data as { contact: string | null; next: string | null }) };
+}
+
+/** Undo for closing: opens it again and takes back the contact and the next follow-up saved with it. */
+export async function reopenFollowUp(id: string, contact: string | null, next: string | null): Promise<boolean> {
+  const { supabase } = await requireMentor();
+  const { error } = await supabase.rpc("reopen_follow_up", { follow_up: id, contact, next_step: next });
+  if (error) console.error("Closing was not undone:", error.code, error.message);
+  revalidatePath("/", "layout");
+  return !error;
 }

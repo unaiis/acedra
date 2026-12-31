@@ -1,22 +1,21 @@
 import "server-only";
 import { cache } from "react";
-import { addDays, daysBetween, getOpenWork, read, timingOf } from "./dashboard";
+import { addDays, closingDue, daysBetween, getOpenWork, ownerName, read, timingOf } from "./dashboard";
 import { count, dueDate, shortDate } from "./format";
 import { getMyBatches } from "./onboarding";
 import { requireMentor } from "./session";
+import type { ClosingItem } from "@/components/close-follow-up";
 
 export type Owner = { id: string; name: string };
 export type FormOptions = {
   teachers: Owner[];
   hasHead: boolean;
   today: string;
+  todayLabel: string;
   days: { value: string; label: string }[];
 };
 
 type PersonRow = { id: string; full_name: string; role: string; subject: string | null };
-
-export const ownerName = (owner: PersonRow, me: string) =>
-  owner.id === me ? "Me" : owner.subject ? `${owner.full_name} (${owner.subject})` : owner.full_name;
 
 /** Who can own a follow-up besides the mentor, and the quick dates. */
 export const getFormOptions = cache(async (): Promise<FormOptions> => {
@@ -36,6 +35,7 @@ export const getFormOptions = cache(async (): Promise<FormOptions> => {
     teachers: staff.filter((row) => row.role === "teacher").map((row) => ({ id: row.id, name: ownerName(row, person.id) })),
     hasHead: staff.some((row) => row.role === "admin"),
     today,
+    todayLabel: shortDate(today),
     days: [
       { value: addDays(today, 1), label: "Tomorrow" },
       { value: addDays(today, 2), label: dueDate(addDays(today, 2)) },
@@ -65,6 +65,8 @@ export type FollowUpRow = {
   due: string;
   timing: "overdue" | "today" | "week" | "later" | "none";
   status: Status;
+  /** Set only while it is open. */
+  closing: ClosingItem | null;
 };
 
 type Row = {
@@ -103,19 +105,33 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
   return [...open, ...closed].map((row) => {
     const timing = row.due_on ? timingOf(row.due_on, today) : "none";
     const isOpen = row.status === "open";
+    const student = {
+      code: row.students.code,
+      name: row.students.full_name,
+      photo: row.students.photo_path,
+      batch: row.students.batches.name,
+    };
+    const owner = ownerName(row.owner, person.id);
     return {
       id: row.id,
-      student: {
-        code: row.students.code,
-        name: row.students.full_name,
-        photo: row.students.photo_path,
-        batch: row.students.batches.name,
-      },
+      student,
+      closing: isOpen
+        ? {
+            id: row.id,
+            title: row.title,
+            type: row.type,
+            owner,
+            due: closingDue(row.due_on, today),
+            late: timing === "overdue",
+            callsParent: row.type === "parent_concern" && row.owner.id === person.id,
+            student,
+          }
+        : null,
       title: row.title,
       detail: isOpen ? row.origin : `${row.status === "cancelled" ? "Cancelled" : "Closed"} ${shortDate(row.closed_on!)}: ${row.close_note}`,
       note: row.note,
       type: row.type,
-      owner: ownerName(row.owner, person.id),
+      owner,
       ownerKind: row.owner.id === person.id ? "me" : row.owner.role === "teacher" ? "teacher" : "other",
       due: !row.due_on
         ? "No date"

@@ -459,6 +459,8 @@
   display: grid;
   place-items: center;
   min-height: 2.75rem;
+  border: 0;
+  cursor: pointer;
   border-radius: 1.375rem;
   font: var(--text-button);
   text-decoration: none;
@@ -657,6 +659,8 @@
   place-items: center;
   min-height: 3rem;
   padding-inline: var(--space-4);
+  border: 0;
+  cursor: pointer;
   border-radius: 1.5rem;
   background: var(--purple-300);
   color: var(--ink);

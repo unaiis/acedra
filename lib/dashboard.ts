@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import type { ClosingItem } from "@/components/close-follow-up";
 import { channelName, clock, count, dueDate, monthName, shortDate } from "./format";
 import { getInfo, getMyBatches, type Student } from "./onboarding";
 import { requireMentor } from "./session";
@@ -13,6 +14,8 @@ export type Reason = {
   due: string | null;
   overdue: boolean;
   action: { label: string; href: string };
+  /** A follow-up opens over the dashboard instead of on another page. */
+  closing?: ClosingItem;
 };
 export type Fact = { label: string; source: string; value: string };
 export type DeskStudent = Student & {
@@ -47,6 +50,7 @@ export type QueueRow = {
   timing: Timing;
   withTeacher: boolean;
   action: { label: string; href: string };
+  closing?: ClosingItem;
 };
 export type RecentTest = {
   name: string;
@@ -81,11 +85,25 @@ export function timingOf(due: string | null, today: string): Timing {
   return due <= endOfWeek(today) ? "week" : "later";
 }
 
+export const ownerName = (owner: { id: string; full_name: string; subject: string | null }, me: string) =>
+  owner.id === me ? "Me" : owner.subject ? `${owner.full_name} (${owner.subject})` : owner.full_name;
+
+/** The due date as the close form shows it. */
+export const closingDue = (due: string | null, today: string) =>
+  !due
+    ? "No due date"
+    : due < today
+      ? `Overdue · ${count(daysBetween(due, today), "day")}`
+      : due === today
+        ? "Due today"
+        : `Due ${dueDate(due)}`;
+
 type Review = { student_id: string; reason: string; source: string; source_date: string; due_on: string | null };
 type FollowUp = {
   id: string;
   student_id: string | null;
   title: string;
+  type: string;
   origin: string | null;
   due_on: string | null;
   owner: { id: string; full_name: string; role: string; subject: string | null };
@@ -112,7 +130,7 @@ export const getOpenWork = cache(async () => {
       .overrideTypes<Review[], { merge: false }>(),
     supabase
       .from("follow_ups")
-      .select("id, student_id, title, origin, due_on, owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject)")
+      .select("id, student_id, title, type, origin, due_on, owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject)")
       .eq("status", "open")
       .order("due_on")
       .order("title")
@@ -210,8 +228,6 @@ export async function getDashboard() {
   const cycle = `${info.parent_update_weeks}-week cycle`;
   const parentTitle = (row: ParentUpdate) =>
     row.last_contact_on ? `Parent update due (${cycle})` : "First parent update not made yet";
-  const ownerName = ({ owner }: FollowUp) =>
-    owner.id === person.id ? "Me" : owner.subject ? `${owner.full_name} (${owner.subject})` : owner.full_name;
   const followUpAction = (item: FollowUp) => ({
     label: item.owner.id === person.id ? "Open follow-up" : "View follow-up",
     href: `/follow-ups#${item.id}`,
@@ -241,10 +257,20 @@ export async function getDashboard() {
         reasons.follow_up = {
           tag: "Follow-up",
           title: followUp.title,
-          source: [followUp.origin, `Owner: ${ownerName(followUp)}`].filter(Boolean).join(" · "),
+          source: [followUp.origin, `Owner: ${ownerName(followUp.owner, person.id)}`].filter(Boolean).join(" · "),
           due: dueText(followUp.due_on),
           overdue: timingOf(followUp.due_on, today) === "overdue",
           action: followUpAction(followUp),
+          closing: {
+            id: followUp.id,
+            title: followUp.title,
+            type: followUp.type,
+            owner: ownerName(followUp.owner, person.id),
+            due: closingDue(followUp.due_on, today),
+            late: timingOf(followUp.due_on, today) === "overdue",
+            callsParent: followUp.type === "parent_concern" && followUp.owner.id === person.id,
+            student: { ...student, batch: batch.name },
+          },
         };
       if (parent)
         reasons.parent_update = {
@@ -389,7 +415,7 @@ export async function getDashboard() {
     if (!student || !reason) return [];
     const contact = parentOf.get(row.student_id!);
     const followUp = followUps.find((item) => item.student_id === row.student_id);
-    const origin = followUp?.origin ? followUp.origin[0].toLowerCase() + followUp.origin.slice(1) : `owner: ${followUp && ownerName(followUp)}`;
+    const origin = followUp?.origin ? followUp.origin[0].toLowerCase() + followUp.origin.slice(1) : `owner: ${followUp && ownerName(followUp.owner, person.id)}`;
     const detail = {
       review: `Review · ${reason.source}`,
       follow_up: `Follow-up · ${origin}`,
@@ -408,6 +434,7 @@ export async function getDashboard() {
         detail,
         withTeacher: row.kind === "follow_up" && followUp?.owner.role === "teacher",
         action: reason.action,
+        closing: reason.closing,
       },
     ];
   });

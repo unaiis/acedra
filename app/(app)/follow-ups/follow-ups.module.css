@@ -119,3 +119,8 @@
     min-height: 2.75rem;
   }
 }
+
+.hint {
+  margin-top: var(--space-3);
+  color: var(--ink-soft);
+}

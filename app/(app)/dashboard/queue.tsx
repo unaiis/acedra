@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { CloseFollowUpButton } from "@/components/close-follow-up";
 import { Icon } from "@/components/icon";
 import type { QueueRow, Timing } from "@/lib/dashboard";
 import { useHighlight } from "./highlight";
@@ -102,9 +103,15 @@ export function Queue({ rows }: { rows: QueueRow[] }) {
                     <span className={row.timing === "overdue" ? styles.late : undefined}>{row.due}</span>
                     {row.withTeacher && <span className={styles.soft}>With the teacher</span>}
                   </div>
-                  <Link className={styles.rowAction} href={row.action.href} aria-label={`${row.action.label}, ${row.name}`}>
-                    {row.action.label}
-                  </Link>
+                  {row.closing ? (
+                    <CloseFollowUpButton className={styles.rowAction} item={row.closing} aria-label={`${row.action.label}, ${row.name}`}>
+                      {row.action.label}
+                    </CloseFollowUpButton>
+                  ) : (
+                    <Link className={styles.rowAction} href={row.action.href} aria-label={`${row.action.label}, ${row.name}`}>
+                      {row.action.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

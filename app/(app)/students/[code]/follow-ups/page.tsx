@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { CloseFollowUpProvider } from "@/components/close-follow-up";
 import { FollowUpTable } from "@/components/follow-up-table";
 import { NewFollowUp } from "@/components/new-follow-up";
 import buttons from "@/components/button.module.css";
@@ -24,7 +25,9 @@ export default async function StudentFollowUps({ params }: { params: Promise<{ c
         />
       </header>
       {rows.length ? (
-        <FollowUpTable rows={rows} label={`Follow-ups for ${student.full_name}`} oneStudent />
+        <CloseFollowUpProvider options={options}>
+          <FollowUpTable rows={rows} label={`Follow-ups for ${student.full_name}`} oneStudent />
+        </CloseFollowUpProvider>
       ) : (
         <p>No follow-ups for {student.full_name} yet.</p>
       )}

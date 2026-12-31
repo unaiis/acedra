@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CloseFollowUpProvider } from "@/components/close-follow-up";
 import { NewFollowUp } from "@/components/new-follow-up";
 import buttons from "@/components/button.module.css";
 import { getFollowUps, getFormOptions, getStudentChoices, type Status } from "@/lib/follow-ups";
@@ -34,7 +35,9 @@ export default async function FollowUpsPage({ searchParams }: PageProps<"/follow
         </nav>
         <NewFollowUp options={options} choices={choices} className={`${buttons.button} ${buttons.main}`} />
       </div>
-      <FollowUpList key={current} status={current} rows={rows.filter((row) => row.status === current)} />
+      <CloseFollowUpProvider options={options}>
+        <FollowUpList key={current} status={current} rows={rows.filter((row) => row.status === current)} />
+      </CloseFollowUpProvider>
     </div>
   );
 }

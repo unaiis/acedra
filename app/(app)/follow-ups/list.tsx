@@ -70,7 +70,12 @@ export function FollowUpList({ rows, status }: { rows: FollowUpRow[]; status: St
         </div>
       </div>
       {visible.length ? (
-        <FollowUpTable rows={visible} label={`${status} follow-ups`} />
+        <>
+          <FollowUpTable rows={visible} label={`${status} follow-ups`} />
+          {status === "open" && owned("me") < rows.length && (
+            <p className={styles.hint}>Teacher-owned items: check with the teacher, then close them with a note.</p>
+          )}
+        </>
       ) : (
         <p className={styles.none} role="status">
           No {status} follow-ups match these filters.
