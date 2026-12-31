@@ -37,6 +37,7 @@ export function StudentsStage({ batches, updated }: { batches: Batch[]; updated:
                     }
                   >
                     <Avatar name={student.name} photo={student.photo} size={42} />
+                    <span aria-hidden="true">{student.name.split(" ")[0]}</span>
                     <span className="sr-only">{student.name}</span>
                   </li>
                 ))}

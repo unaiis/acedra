@@ -166,6 +166,11 @@
 }
 
 .tray li {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  font: 400 0.75rem/1rem var(--font);
+  white-space: nowrap;
   opacity: 0;
 }
 
