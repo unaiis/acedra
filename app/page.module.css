@@ -10,19 +10,10 @@
   font: var(--text-title);
 }
 
-.brand {
+.header {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-}
-
-.brandName {
-  font: var(--text-button);
-}
-
-.brandNote {
-  color: var(--ink-soft);
-  font: var(--text-small);
+  justify-content: space-between;
 }
 
 .panel {

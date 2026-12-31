@@ -1,26 +1,13 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { LogoMark } from "@/components/logo-mark";
-import { createPublicClient } from "@/lib/supabase";
+import { Brand } from "@/components/brand";
+import { LinkButton } from "@/components/button";
+import { EmailLink } from "@/components/email-link";
+import { createClient } from "@/lib/supabase/server";
+import { clock, fullDate } from "@/lib/format";
 import styles from "./page.module.css";
 
-const day = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
-
-const time = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Kolkata",
-});
-
 async function SampleDay() {
-  await connection();
-  const { data, error } = await createPublicClient()
+  const { data, error } = await (await createClient())
     .from("app_info")
     .select("sample_today, data_updated_at, parent_update_weeks")
     .single();
@@ -41,11 +28,11 @@ async function SampleDay() {
       <dl className={styles.facts}>
         <div>
           <dt>Sample day</dt>
-          <dd>{day.format(new Date(`${data.sample_today}T12:00:00+05:30`))}</dd>
+          <dd>{fullDate(data.sample_today)}</dd>
         </div>
         <div>
           <dt>Attendance updated</dt>
-          <dd>{time.format(new Date(data.data_updated_at))}</dd>
+          <dd>{clock(data.data_updated_at)}</dd>
         </div>
         <div>
           <dt>Regular parent updates</dt>
@@ -59,13 +46,13 @@ async function SampleDay() {
 export default function Home() {
   return (
     <main className={styles.page}>
-      <div className={styles.brand}>
-        <LogoMark />
-        <div>
-          <p className={styles.brandName}>Acedra</p>
-          <p className={styles.brandNote}>Mentor Workspace</p>
-        </div>
-      </div>
+      <EmailLink />
+      <header className={styles.header}>
+        <Brand />
+        <LinkButton tone="soft" href="/sign-in">
+          Sign in
+        </LinkButton>
+      </header>
 
       <section className={styles.panel}>
         <h1>Every mentor knows who needs them today.</h1>

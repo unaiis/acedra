@@ -1,0 +1,51 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: var(--space-3) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-button);
+  font: var(--text-button);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.button:active {
+  transform: scale(0.985);
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.main {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+
+.main:hover {
+  background: #333138;
+}
+
+.soft {
+  background: var(--soft-button, var(--purple-100));
+  color: var(--purple-700);
+}
+
+.soft:hover {
+  background: var(--purple-300);
+}
+
+.plain {
+  background: transparent;
+  color: var(--ink-soft);
+  font: var(--text-label);
+}
+
+.plain:hover {
+  background: var(--purple-50);
+}
