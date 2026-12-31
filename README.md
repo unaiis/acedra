@@ -4,6 +4,8 @@ A workspace for mentors at NEET and JEE coaching institutes. It shows which stud
 
 This is a portfolio project. **All students, parents and results are made up.**
 
+**Live:** https://acedra-theta.vercel.app
+
 ## Status
 
 The design is finished in Figma. The app is being built: the database, access rules and styles are ready, and the screens come next.
