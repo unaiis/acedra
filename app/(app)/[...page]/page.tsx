@@ -7,7 +7,6 @@ import styles from "./page.module.css";
 /** Pages that are designed but not built yet. Remove a line here when its real page is ready. */
 const pages: Record<string, { title: string; body: string }> = {
   students: { title: "My students", body: "All your students by batch, with their records, reviews and notes." },
-  "parent-communication": { title: "Parent communication", body: "Which parents are due an update, and the log of every contact." },
   assessments: { title: "Assessments", body: "Which tests have results, which are waiting, and who to ask." },
   settings: { title: "Settings", body: "Your profile and how the app reminds you." },
   search: { title: "Search", body: "Find a student or a test by name or number." },

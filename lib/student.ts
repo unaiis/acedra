@@ -22,7 +22,17 @@ export type Student = {
   attendance: { class_date: string; status: "present" | "absent" | "leave"; updated_at: string }[];
   results: Result[];
   observations: { category: string; note: string; noted_on: string; author: { id: string; full_name: string } }[];
-  parent_contacts: { relation: string; channel: string; contacted_on: string }[];
+  guardians: { id: string; full_name: string; relation: string; phone_masked: string; verified: boolean }[];
+  parent_contacts: {
+    id: string;
+    relation: string;
+    channel: string;
+    outcome: "spoke" | "not_reached" | "concern_raised";
+    note: string;
+    contacted_on: string;
+    created_at: string;
+    author: { id: string; full_name: string };
+  }[];
   follow_ups: { title: string; closed_on: string | null; status: string }[];
 };
 
@@ -43,7 +53,8 @@ export const getStudent = cache(async (code: string) => {
        attendance (class_date, status, updated_at),
        results (status, score, accuracy, updated_on, tests (name, type, held_on, max_score)),
        observations (category, note, noted_on, author:people (id, full_name)),
-       parent_contacts (relation, channel, contacted_on),
+       guardians (id, full_name, relation, phone_masked, verified),
+       parent_contacts (id, relation, channel, outcome, note, contacted_on, created_at, author:people (id, full_name)),
        follow_ups (title, closed_on, status)`,
     )
     .eq("code", code)
@@ -74,7 +85,10 @@ export async function getOverview(student: Student) {
   const weekly = results.filter((row) => row.tests.type === "weekly");
   const latest = weekly.at(0);
   const observation = [...student.observations].sort((a, b) => b.noted_on.localeCompare(a.noted_on)).at(0);
-  const contact = [...student.parent_contacts].sort((a, b) => b.contacted_on.localeCompare(a.contacted_on)).at(0);
+  const contacts = newestContacts(student);
+  // A call nobody answered does not count as an update.
+  const contact = contacts.find((row) => row.outcome !== "not_reached");
+  const lastTry = contacts.at(0);
   const closed = student.follow_ups
     .filter((row) => row.closed_on)
     .sort((a, b) => b.closed_on!.localeCompare(a.closed_on!))
@@ -141,11 +155,11 @@ export async function getOverview(student: Student) {
     );
   if (observation)
     activity.push({ on: observation.noted_on, title: "Observation added", note: categoryName[observation.category] ?? "Note" });
-  if (contact)
+  if (lastTry)
     activity.push({
-      on: contact.contacted_on,
-      title: "Parent contacted",
-      note: `${contactName(contact.channel)} · ${contact.relation.toLowerCase()}`,
+      on: lastTry.contacted_on,
+      title: lastTry.outcome === "not_reached" ? "Parent not reached" : "Parent contacted",
+      note: `${contactName(lastTry.channel)} · ${lastTry.relation.toLowerCase()}`,
     });
   if (closed)
     activity.push({ on: closed.closed_on!, title: closed.status === "cancelled" ? "Follow-up cancelled" : "Follow-up closed", note: closed.title });
@@ -158,7 +172,11 @@ export async function getOverview(student: Student) {
   };
 }
 
-const contactName = (channel: string) => (channel === "phone" ? "Phone call" : (channelName[channel] ?? "Contact"));
+/** Newest first. Two contacts on one day keep the order they were saved in. */
+export const newestContacts = (student: Student) =>
+  [...student.parent_contacts].sort((a, b) => b.contacted_on.localeCompare(a.contacted_on) || b.created_at.localeCompare(a.created_at));
+
+export const contactName = (channel: string) => (channel === "phone" ? "Phone call" : (channelName[channel] ?? "Contact"));
 
 /** Plain sentences made by fixed rules from the records. They describe; they never judge or predict. */
 function getStatements(from: {

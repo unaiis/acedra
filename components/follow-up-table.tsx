@@ -38,7 +38,7 @@ export function FollowUpTable({ rows, label, oneStudent = false }: { rows: Follo
           <tr key={row.id} id={row.id} role="row">
             {!oneStudent && (
               <td role="cell" className={styles.student}>
-                <Link href={`/students/${row.student.code}/follow-ups`}>
+                <Link href={`/students/${row.student.code}/follow-ups?from=follow-ups`}>
                   <Avatar name={row.student.name} photo={row.student.photo} size={36} />
                   <span>
                     <strong>{row.student.name}</strong>

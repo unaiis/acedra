@@ -5,7 +5,7 @@ import { dueDate, shortDate } from "@/lib/format";
 import { getInfo } from "@/lib/onboarding";
 import { requireMentor } from "@/lib/session";
 
-export type FieldName = "outcome" | "closeNote" | "student" | "title" | "type" | "owner" | "teacher" | "due" | "note";
+export type FieldName = "outcome" | "closeNote" | "student" | "title" | "type" | "owner" | "teacher" | "due" | "note" | "guardian" | "channel" | "happened" | "contactNote";
 export type Errors = Partial<Record<FieldName | "form", string>>;
 type Failed = { ok: false; errors: Errors };
 export type SaveResult = { ok: true; id: string; student: string; code: string; due: string } | Failed;
@@ -67,6 +67,9 @@ async function checkFields(form: FormData) {
   };
 }
 
+/** Where a follow-up came from, when it was opened by a logged contact. */
+const origins: Record<string, string> = { concern_raised: "Concern raised by parent", not_reached: "Parent not reached" };
+
 export async function createFollowUp(form: FormData): Promise<SaveResult> {
   const { supabase, person } = await requireMentor();
   const checked = await checkFields(form);
@@ -74,7 +77,7 @@ export async function createFollowUp(form: FormData): Promise<SaveResult> {
   const { code, student, today, fields } = checked;
   const { data, error } = await supabase
     .from("follow_ups")
-    .insert({ ...fields, student_id: student.id, origin: `Added by you, ${shortDate(today)}`, created_by: person.id })
+    .insert({ ...fields, student_id: student.id, origin: `${origins[text(form, "origin")] ?? "Added by you"}, ${shortDate(today)}`, created_by: person.id })
     .select("id")
     .single<{ id: string }>();
   if (error) {

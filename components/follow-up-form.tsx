@@ -23,7 +23,7 @@ export const invalid = (errors: Errors, name: FieldName, id: string) => ({
 
 /** Moves the keyboard to the first field that needs fixing. */
 export function focusFirst(form: HTMLFormElement | null, errors: Errors) {
-  const order: FieldName[] = ["outcome", "closeNote", "student", "title", "type", "owner", "teacher", "due", "note"];
+  const order: FieldName[] = ["guardian", "channel", "happened", "contactNote", "outcome", "closeNote", "student", "title", "type", "owner", "teacher", "due", "note"];
   const first = order.find((name) => errors[name]);
   if (first) form?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
 }
@@ -36,7 +36,7 @@ export function clearError(event: React.FormEvent<HTMLFormElement>, setErrors: R
 }
 
 type ChipsProps = {
-  name: "outcome" | "type" | "owner" | "teacher" | "due";
+  name: FieldName;
   label: string;
   items: { value: string; label: string }[];
   errors: Errors;
@@ -87,7 +87,7 @@ export function StudentCard({ student }: { student: FormStudent }) {
   );
 }
 
-type FieldsProps = { options: FormOptions; errors: Errors; start?: { title: string; type: string; due: string; note: string } };
+type FieldsProps = { options: FormOptions; errors: Errors; start?: { title?: string; type?: string; due?: string; note?: string } };
 
 /** What, type, owner, date and note. Used for a new follow-up and for the next one after closing. */
 export function FollowUpFields({ options, errors, start }: FieldsProps) {

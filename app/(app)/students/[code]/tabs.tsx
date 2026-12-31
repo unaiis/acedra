@@ -16,21 +16,28 @@ const tabs = [
 ];
 
 /** Back goes to the page the mentor came from, also after changing tabs. */
+const places: Record<string, string> = {
+  dashboard: "dashboard",
+  "follow-ups": "Follow-ups",
+  "parent-communication": "Parent communication",
+};
 function useFrom() {
-  return useSearchParams().get("from") === "dashboard";
+  const from = useSearchParams().get("from") ?? "";
+  return Object.hasOwn(places, from) ? from : null;
 }
 
 export function BackLink() {
-  const dashboard = useFrom();
+  const from = useFrom();
   return (
-    <Link className={styles.back} href={dashboard ? "/dashboard" : "/students"}>
-      <span aria-hidden="true">‹</span> {dashboard ? "Back to dashboard" : "Back to My students"}
+    <Link className={styles.back} href={from ? `/${from}` : "/students"}>
+      <span aria-hidden="true">‹</span> Back to {from ? places[from] : "My students"}
     </Link>
   );
 }
 
 export function TabLink({ code, slug, ...props }: { code: string; slug: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
-  const query = useFrom() ? "?from=dashboard" : "";
+  const from = useFrom();
+  const query = from ? `?from=${from}` : "";
   return <Link href={`/students/${code}${slug && `/${slug}`}${query}`} scroll={false} {...props} />;
 }
 

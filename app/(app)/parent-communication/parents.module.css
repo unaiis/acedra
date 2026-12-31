@@ -1,0 +1,124 @@
+.table,
+.table tbody {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.table {
+  margin-top: var(--space-4);
+}
+
+.table tr {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 5fr) 8.5rem 8.5rem;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.table thead tr {
+  padding-block: 0;
+}
+
+.table tbody tr {
+  border-radius: 1rem;
+  background: var(--surface-soft);
+}
+
+.table th {
+  padding: 0;
+  color: var(--ink-soft);
+  font: var(--text-body);
+  text-align: left;
+}
+
+.table td {
+  min-width: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.table strong {
+  display: block;
+  font: var(--text-label);
+}
+
+.table td span {
+  color: var(--ink-soft);
+}
+
+.table .student {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.table em {
+  display: inline-block;
+  padding: var(--space-1) 0.625rem;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.table .overdue {
+  background: var(--overdue-bg);
+  color: var(--overdue-text);
+}
+
+.table .never_contacted {
+  background: #fff1cc;
+  color: #7a4b00;
+}
+
+.action {
+  display: inline-grid;
+  place-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border-radius: 1.375rem;
+  background: var(--purple-300);
+  color: var(--ink);
+  font: var(--text-label);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.action:hover {
+  background: var(--purple-200);
+}
+
+@media (max-width: 72rem) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .table .student {
+    grid-column: 1 / -1;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
+  }
+
+  .table td:last-child {
+    justify-self: end;
+  }
+
+  .action {
+    min-height: 2.75rem;
+  }
+}
