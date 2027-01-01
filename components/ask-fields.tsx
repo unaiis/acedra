@@ -13,7 +13,7 @@ type Props = {
   start: { title: string; note?: string };
 };
 
-/** What, date and note for a follow-up about missing marks. The test decides who owns it. */
+/** What, date and note for a follow-up with a teacher. The test or the correction request decides who owns it. */
 export function AskFields({ errors, owner, today, days, start }: Props) {
   const id = useId();
   const [due, setDue] = useState(days[1].value);

@@ -84,6 +84,7 @@ type Row = {
   owner: PersonRow | null;
   students: { code: string; full_name: string; photo_path: string | null; batches: { name: string } } | null;
   tests: { id: string; name: string; held_on: string; owner_label: string; batches: { name: string } } | null;
+  correction_requests: { decides: string } | null;
 };
 
 /** Every follow-up about my students and their tests, or about one student. Open ones by due date, closed ones newest first. */
@@ -95,7 +96,7 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
       `id, title, type, origin, note, due_on, status, close_note, closed_on,
        owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject),
        students${code ? "!inner" : ""} (code, full_name, photo_path, batches (name)),
-       tests (id, name, held_on, owner_label, batches (name))`,
+       tests (id, name, held_on, owner_label, batches (name)), correction_requests (decides)`,
     );
   if (code) query = query.eq("students.code", code);
   const [{ info }, result] = await Promise.all([
@@ -116,8 +117,8 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
       batch: row.students.batches.name,
     };
     const test = row.tests && { id: row.tests.id, name: row.tests.name, meta: `${row.tests.batches.name} · ${shortDate(row.tests.held_on)}` };
-    // Several teachers can share one test, and then there is no single name.
-    const owner = row.owner ? ownerName(row.owner, person.id) : (row.tests?.owner_label ?? "");
+    // Several teachers can share one test, and a class teacher is not in the list of people: there is no single name.
+    const owner = row.owner ? ownerName(row.owner, person.id) : (row.tests?.owner_label ?? row.correction_requests?.decides ?? "");
     return {
       id: row.id,
       student,
@@ -133,6 +134,7 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
             callsParent: row.type === "parent_concern" && row.owner?.id === person.id,
             student,
             test,
+            ownerStays: Boolean(test ?? row.correction_requests),
           }
         : null,
       title: row.title,

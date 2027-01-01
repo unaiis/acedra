@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { dueDate, shortDate } from "@/lib/format";
 import { getInfo } from "@/lib/onboarding";
+import { whoDecides } from "@/lib/requests";
 import { requireMentor } from "@/lib/session";
 
 export type FieldName = "outcome" | "closeNote" | "student" | "title" | "type" | "owner" | "teacher" | "due" | "note" | "guardian" | "channel" | "happened" | "contactNote" | "category" | "observation" | "record" | "problem";
@@ -142,6 +143,54 @@ export async function askTeacher(form: FormData): Promise<{ ok: true; id: string
   return { ok: true, id: data.id };
 }
 
+/** A follow-up with the teacher who decides a correction request. The request itself stays as it is. */
+export async function followUpRequest(form: FormData): Promise<{ ok: true; id: string } | Failed> {
+  const { supabase, person } = await requireMentor();
+  const failed: Failed = { ok: false, errors: { form: "The follow-up was not saved. What you wrote is still here. Try again." } };
+  const [{ sample_today: today }, request, staff] = await Promise.all([
+    getInfo(supabase),
+    supabase
+      .from("correction_requests")
+      .select("id, student_id, record, decides, status")
+      .eq("id", text(form, "request"))
+      .maybeSingle<{ id: string; student_id: string; record: string; decides: string; status: string }>(),
+    supabase
+      .from("people")
+      .select("id, full_name, subject")
+      .eq("role", "teacher")
+      .overrideTypes<{ id: string; full_name: string; subject: string | null }[], { merge: false }>(),
+  ]);
+  if (request.error || staff.error || !request.data) {
+    console.error("Request was not read before following up:", request.error?.message ?? staff.error?.message ?? "not found");
+    return failed;
+  }
+  const { id, student_id, record, decides, status } = request.data;
+  if (status !== "waiting") return { ok: false, errors: { form: "The teacher has decided now. Reload the page to see it." } };
+  const { errors, fields } = checkText(form, today);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const { data, error } = await supabase
+    .from("follow_ups")
+    .insert({
+      ...fields,
+      student_id,
+      request_id: id,
+      type: record.startsWith("Attendance") ? "other" : "results",
+      owner_id: whoDecides(decides, staff.data),
+      origin: `Correction request, ${shortDate(today)}`,
+      created_by: person.id,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error) {
+    // The database keeps one open follow-up per request.
+    if (error.code === "23505") return { ok: false, errors: { form: "You already have an open follow-up for this request." } };
+    console.error("Request follow-up was not saved:", error.code, error.message);
+    return failed;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, id: data.id };
+}
+
 /** Undo. The database allows it only for your own open follow-up, for 15 minutes. */
 export async function undoFollowUp(id: string): Promise<boolean> {
   const { supabase } = await requireMentor();
@@ -155,6 +204,7 @@ const outcomes = ["resolved", "partly_resolved", "not_resolved", "no_longer_need
 type Closing = {
   type: string;
   owner_id: string | null;
+  request_id: string | null;
   students: { code: string; guardians: { relation: string; verified: boolean }[] } | null;
 };
 
@@ -172,7 +222,7 @@ export async function closeFollowUp(form: FormData): Promise<CloseResult> {
 
   const { data: item, error: readError } = await supabase
     .from("follow_ups")
-    .select("type, owner_id, students (code, guardians (relation, verified))")
+    .select("type, owner_id, request_id, students (code, guardians (relation, verified))")
     .eq("id", id)
     .eq("status", "open")
     .maybeSingle()
@@ -187,13 +237,13 @@ export async function closeFollowUp(form: FormData): Promise<CloseResult> {
   if (outcome === "partly_resolved" || outcome === "not_resolved") {
     let today: string;
     let fields;
-    if (item.students) {
+    if (item.students && !item.request_id) {
       form.set("student", item.students.code);
       const checked = await checkFields(form);
       if (checked.errors) return { ok: false, errors: checked.errors };
       ({ today, fields } = checked);
     } else {
-      // About a test: the same teacher stays the owner.
+      // About a test or a correction request: the same teacher stays the owner.
       ({ sample_today: today } = await getInfo(supabase));
       const checked = checkText(form, today);
       if (Object.keys(checked.errors).length) return { ok: false, errors: checked.errors };

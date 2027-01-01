@@ -130,18 +130,23 @@ export const getOpenWork = cache(async () => {
       .overrideTypes<Review[], { merge: false }>(),
     supabase
       .from("follow_ups")
-      .select("id, student_id, title, type, origin, due_on, owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject)")
+      .select("id, student_id, title, type, origin, due_on, owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject), correction_requests (decides)")
       .eq("status", "open")
       .order("due_on")
       .order("title")
-      .overrideTypes<FollowUp[], { merge: false }>(),
+      .overrideTypes<(Omit<FollowUp, "owner"> & { owner: FollowUp["owner"] | null; correction_requests: { decides: string } | null })[], { merge: false }>(),
     supabase
       .from("parent_updates")
       .select("student_id, last_contact_on, last_channel, due_on, status")
       .order("due_on", { nullsFirst: false })
       .overrideTypes<ParentUpdate[], { merge: false }>(),
   ]);
-  const allFollowUps = read(followUps, "follow-ups");
+  // A class teacher, or several teachers of one test, have no row in the list of people.
+  const allFollowUps = read(followUps, "follow-ups").map(({ correction_requests: request, owner, ...row }): FollowUp & { ownerStays: boolean } => ({
+    ...row,
+    owner: owner ?? { id: "", full_name: request?.decides ?? "Subject teachers", role: "teacher", subject: null },
+    ownerStays: Boolean(request),
+  }));
   const allParents = read(parents, "parent updates");
   const weekEnd = endOfWeek(info.sample_today);
   return {
@@ -271,6 +276,7 @@ export async function getDashboard() {
             callsParent: followUp.type === "parent_concern" && followUp.owner.id === person.id,
             student: { ...student, batch: batch.name },
             test: null,
+            ownerStays: followUp.ownerStays,
           },
         };
       if (parent)

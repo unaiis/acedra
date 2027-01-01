@@ -24,6 +24,8 @@ export type ClosingItem = {
   /** A follow-up is about one student or one test. */
   student: FormStudent | null;
   test: { name: string; meta: string } | null;
+  /** The test or the correction request decides who owns the next step. */
+  ownerStays?: boolean;
 };
 
 const notResolved = "First follow-up was not fully resolved.";
@@ -209,7 +211,7 @@ function Form({
       </div>
       {reachedNext && (
         <div className={styles.form} hidden={step === "close"}>
-          {item.student ? (
+          {item.student && !item.ownerStays ? (
             <>
               <StudentCard student={item.student} />
               <FollowUpFields
@@ -221,7 +223,7 @@ function Form({
           ) : (
             <>
               <p className={styles.topic}>
-                {about.name} · {item.test?.meta}
+                {about.name} · {item.student ? `${item.student.code} · ${item.student.batch}` : item.test?.meta}
               </p>
               <AskFields errors={errors} owner={item.owner} today={options.today} days={options.days} start={{ title: item.title, note: notResolved }} />
             </>
