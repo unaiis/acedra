@@ -207,6 +207,10 @@
   background: var(--surface-soft);
 }
 
+.chart > div {
+  padding-left: var(--space-5);
+}
+
 .chart ol {
   display: flex;
   align-items: flex-end;
@@ -340,6 +344,10 @@
 @media (max-width: 36rem) {
   .chart {
     padding: var(--space-4) var(--space-3);
+  }
+
+  .chart > div {
+    padding-left: 0;
   }
 
   .chart ol {
