@@ -23,7 +23,7 @@ export const invalid = (errors: Errors, name: FieldName, id: string) => ({
 
 /** Moves the keyboard to the first field that needs fixing. */
 export function focusFirst(form: HTMLFormElement | null, errors: Errors) {
-  const order: FieldName[] = ["guardian", "channel", "happened", "contactNote", "outcome", "closeNote", "student", "title", "type", "owner", "teacher", "due", "note"];
+  const order: FieldName[] = ["category", "observation", "record", "problem", "guardian", "channel", "happened", "contactNote", "outcome", "closeNote", "student", "title", "type", "owner", "teacher", "due", "note"];
   const first = order.find((name) => errors[name]);
   if (first) form?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
 }

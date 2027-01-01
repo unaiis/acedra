@@ -2,7 +2,7 @@ import "server-only";
 import { addDays, daysBetween, getOpenWork, read } from "./dashboard";
 import { count, monthName, shortDate } from "./format";
 import { requireMentor } from "./session";
-import type { Student } from "./student";
+import { newestObservations, type Student } from "./student";
 
 export type Decision = "attention_needed" | "no_action_now" | "more_info_needed";
 export type Evidence = { label: string; value: string; source: string };
@@ -45,7 +45,7 @@ export async function getReviewList() {
 }
 
 /** Marks that move less than this part of the total are called "little change". A default the institute can change. */
-const littleChange = 0.03;
+export const littleChange = 0.03;
 const seriesOf = (name: string) => name.replace(/\s*\d+$/, "");
 
 /** The facts behind a review, made by fixed rules from the records. There is no score and no advice. */
@@ -92,7 +92,7 @@ export async function getEvidence(student: Student, review: Review): Promise<Evi
     };
   };
 
-  const note = [...student.observations].sort((a, b) => b.noted_on.localeCompare(a.noted_on)).at(0);
+  const note = newestObservations(student).at(0);
   const { person } = await requireMentor();
   const observation: Evidence | null = note
     ? {

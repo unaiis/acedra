@@ -5,7 +5,7 @@ import { dueDate, shortDate } from "@/lib/format";
 import { getInfo } from "@/lib/onboarding";
 import { requireMentor } from "@/lib/session";
 
-export type FieldName = "outcome" | "closeNote" | "student" | "title" | "type" | "owner" | "teacher" | "due" | "note" | "guardian" | "channel" | "happened" | "contactNote";
+export type FieldName = "outcome" | "closeNote" | "student" | "title" | "type" | "owner" | "teacher" | "due" | "note" | "guardian" | "channel" | "happened" | "contactNote" | "category" | "observation" | "record" | "problem";
 export type Errors = Partial<Record<FieldName | "form", string>>;
 type Failed = { ok: false; errors: Errors };
 export type SaveResult = { ok: true; id: string; student: string; code: string; due: string } | Failed;

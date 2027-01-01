@@ -73,9 +73,11 @@ export function Actions({ student, options }: Required<Pick<React.ComponentProps
   const here = usePathname().split("/")[3];
   return (
     <div className={styles.actions}>
-      <TabLink code={code} slug="observations">
-        Add observation
-      </TabLink>
+      {here !== "observations" && (
+        <TabLink code={code} slug="observations">
+          Add observation
+        </TabLink>
+      )}
       <NewFollowUp student={student} options={options} />
       {here !== "parent-communication" && (
         <TabLink code={code} slug="parent-communication" className={styles.light}>

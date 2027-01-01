@@ -9,6 +9,7 @@ type Result = {
   status: "entered" | "pending" | "missed";
   score: number | null;
   accuracy: number | null;
+  subject_scores: Record<string, number> | null;
   updated_on: string | null;
   tests: { name: string; type: string; held_on: string; max_score: number; owner_label: string };
 };
@@ -22,7 +23,7 @@ export type Student = {
   batches: { name: string };
   attendance: { class_date: string; status: "present" | "absent" | "leave"; updated_at: string }[];
   results: Result[];
-  observations: { category: string; note: string; noted_on: string; author: { id: string; full_name: string } }[];
+  observations: { id: string; created_at: string; category: string; note: string; noted_on: string; author: { id: string; full_name: string } }[];
   guardians: { id: string; full_name: string; relation: string; phone_masked: string; verified: boolean }[];
   parent_contacts: {
     id: string;
@@ -53,8 +54,8 @@ export const getStudent = cache(async (code: string) => {
     .select(
       `id, code, full_name, roll_no, joined_on, photo_path, batches (name),
        attendance (class_date, status, updated_at),
-       results (status, score, accuracy, updated_on, tests (name, type, held_on, max_score, owner_label)),
-       observations (category, note, noted_on, author:people (id, full_name)),
+       results (status, score, accuracy, subject_scores, updated_on, tests (name, type, held_on, max_score, owner_label)),
+       observations (id, created_at, category, note, noted_on, author:people (id, full_name)),
        guardians (id, full_name, relation, phone_masked, verified),
        parent_contacts (id, relation, channel, outcome, note, contacted_on, created_at, author:people (id, full_name)),
        follow_ups (title, closed_on, status),
@@ -87,7 +88,7 @@ export async function getOverview(student: Student) {
   const results = [...student.results].sort((a, b) => b.tests.held_on.localeCompare(a.tests.held_on));
   const weekly = results.filter((row) => row.tests.type === "weekly");
   const latest = weekly.at(0);
-  const observation = [...student.observations].sort((a, b) => b.noted_on.localeCompare(a.noted_on)).at(0);
+  const observation = newestObservations(student).at(0);
   const contacts = newestContacts(student);
   // A call nobody answered does not count as an update.
   const contact = contacts.find((row) => row.outcome !== "not_reached");
@@ -178,6 +179,9 @@ export async function getOverview(student: Student) {
 /** Newest first. Two contacts on one day keep the order they were saved in. */
 export const newestContacts = (student: Student) =>
   [...student.parent_contacts].sort((a, b) => b.contacted_on.localeCompare(a.contacted_on) || b.created_at.localeCompare(a.created_at));
+
+export const newestObservations = (student: Student) =>
+  [...student.observations].sort((a, b) => b.noted_on.localeCompare(a.noted_on) || b.created_at.localeCompare(a.created_at));
 
 export const contactName = (channel: string) => (channel === "phone" ? "Phone call" : (channelName[channel] ?? "Contact"));
 
