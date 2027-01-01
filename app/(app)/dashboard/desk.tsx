@@ -56,7 +56,7 @@ export function Desk({ batches, cards, pendingTests, startWith, showTips }: Prop
       const pending = pendingTests.find((item) => item.batch === seat.batch);
       if (pending) setTestId(pending.id);
     } else setCode(seat.code);
-    // On a phone the record sits below the map, so bring it into view.
+    // On a small screen the record sits below the map, so bring it into view.
     if (window.matchMedia("(max-width: 67rem)").matches) {
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }));

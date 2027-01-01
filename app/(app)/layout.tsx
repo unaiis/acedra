@@ -7,7 +7,7 @@ import { DemoLabel } from "@/components/demo-label";
 import { ToastProvider } from "@/components/toast";
 import { getFreshness, getOpenWork } from "@/lib/dashboard";
 import { requireMentor } from "@/lib/session";
-import { NavLink } from "./nav-link";
+import { NavLink, TabLink } from "./nav-link";
 import { SearchBox } from "./search-box";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./layout.module.css";
@@ -106,6 +106,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main id="content" tabIndex={-1} className={styles.content}>
           <ToastProvider>{children}</ToastProvider>
         </main>
+      </div>
+      <div className={styles.tabs}>
+        <nav aria-label="Main">
+          <TabLink href="/dashboard" icon="home" label="Today" />
+          <TabLink href="/students" icon="students" label="Students" />
+          <TabLink href="/follow-ups" icon="followUps" label="Follow-ups" />
+        </nav>
       </div>
     </div>
   );

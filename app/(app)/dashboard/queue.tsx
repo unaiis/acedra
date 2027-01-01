@@ -9,14 +9,14 @@ import type { QueueRow, Timing } from "@/lib/dashboard";
 import { useHighlight } from "./highlight";
 import styles from "./dashboard.module.css";
 
-const filters: { key: QueueRow["kind"] | "all"; label: string }[] = [
+export const filters: { key: QueueRow["kind"] | "all"; label: string }[] = [
   { key: "all", label: "All" },
   { key: "review", label: "Review" },
   { key: "follow_up", label: "Follow-up" },
   { key: "parent_update", label: "Parent update" },
   { key: "assessment", label: "Assessment" },
 ];
-const groups: { key: Timing; label: string }[] = [
+export const groups: { key: Timing; label: string }[] = [
   { key: "overdue", label: "Overdue" },
   { key: "today", label: "Due today" },
   { key: "week", label: "This week" },

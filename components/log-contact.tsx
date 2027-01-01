@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { createFollowUp, undoFollowUp } from "@/app/actions/follow-ups";
 import { logContact, undoContact } from "@/app/actions/parent-contacts";
 import type { FormOptions } from "@/lib/follow-ups";
@@ -11,17 +11,15 @@ import { useSave } from "./use-save";
 import buttons from "./button.module.css";
 import styles from "./follow-up-form.module.css";
 
-type Props = {
-  student: FormStudent;
-  guardians: { id: string; full_name: string; relation: string; verified: boolean }[];
-  options: FormOptions;
-  /** Opens the form with the page, such as after downloading a report. */
-  startOpen?: boolean;
-};
+export type Guardian = { id: string; full_name: string; relation: string; verified: boolean };
+/** Who was contacted: one student and the parents on record. */
+export type ContactTarget = { student: FormStudent; guardians: Guardian[] };
+type Props = ContactTarget & { options: FormOptions };
 type Saved = { id: string; detail: string; happened: string; note: string; relation: string };
 
-export function LogContact(props: Props) {
-  const [open, setOpen] = useState(props.startOpen ?? false);
+/** The button on a student's own page. */
+export function LogContact({ startOpen = false, ...props }: Props & { /** Opens the form with the page, such as after downloading a report. */ startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   // Without this, going back to this page or reloading it would open the form again.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -29,6 +27,62 @@ export function LogContact(props: Props) {
     url.searchParams.delete("log");
     window.history.replaceState(null, "", url);
   }, []);
+  return (
+    <>
+      <button type="button" className={`${buttons.button} ${buttons.main}`} onClick={() => setOpen(true)}>
+        Log contact
+      </button>
+      <ContactDrawer {...props} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+const ContactContext = createContext<(target: ContactTarget) => void>(() => {});
+
+/** One drawer for a page with many students. Any LogContactButton inside can open it. */
+export function LogContactProvider({ options, children }: { options: FormOptions; children: React.ReactNode }) {
+  const [target, setTarget] = useState<ContactTarget | null>(null);
+  const [open, setOpen] = useState(false);
+  const saved = useRef(false);
+  return (
+    <ContactContext
+      value={(next) => {
+        setTarget(next);
+        setOpen(true);
+      }}
+    >
+      {children}
+      {target && (
+        <ContactDrawer
+          key={target.student.code}
+          {...target}
+          options={options}
+          open={open}
+          onSaved={() => (saved.current = true)}
+          onClose={() => {
+            setOpen(false);
+            // After saving, the button that opened the drawer goes away with its row.
+            // This runs twice: first while the drawer still covers the page, then when it has closed.
+            if (!saved.current || document.querySelector("dialog[open]")) return;
+            document.getElementById("content")?.focus({ preventScroll: true });
+            saved.current = false;
+          }}
+        />
+      )}
+    </ContactContext>
+  );
+}
+
+export function LogContactButton({ target, children, ...props }: { target: ContactTarget } & Omit<React.ComponentProps<"button">, "onClick">) {
+  const show = useContext(ContactContext);
+  return (
+    <button type="button" {...props} onClick={() => show(target)}>
+      {children}
+    </button>
+  );
+}
+
+function ContactDrawer({ open, onClose, onSaved, ...props }: Props & { open: boolean; onClose: () => void; onSaved?: () => void }) {
   // Closing keeps what was typed. Saving starts a new, empty form.
   const [round, setRound] = useState(0);
   // Set when the contact is saved and its follow-up is still to be written.
@@ -38,7 +92,8 @@ export function LogContact(props: Props) {
   function finish(contact: Saved, followUp?: { id: string; due: string }) {
     setSaved(null);
     setRound(round + 1);
-    setOpen(false);
+    onSaved?.();
+    onClose();
     toast({
       title: followUp ? "Contact and follow-up saved" : "Contact saved",
       detail: followUp ? `${props.student.name} · ${followUp.due}` : contact.detail,
@@ -49,23 +104,18 @@ export function LogContact(props: Props) {
   }
 
   return (
-    <>
-      <button type="button" className={`${buttons.button} ${buttons.main}`} onClick={() => setOpen(true)}>
-        Log contact
-      </button>
-      <Drawer
-        open={open}
-        title={saved ? "New follow-up" : "Log contact"}
-        // The contact is already saved, so closing here only skips the follow-up.
-        onClose={() => (saved ? finish(saved) : setOpen(false))}
-      >
-        {saved ? (
-          <NextForm {...props} contact={saved} onSaved={(followUp) => finish(saved, followUp)} />
-        ) : (
-          <ContactForm key={round} {...props} onSaved={(contact) => (contact.happened === "spoke" ? finish(contact) : setSaved(contact))} />
-        )}
-      </Drawer>
-    </>
+    <Drawer
+      open={open}
+      title={saved ? "New follow-up" : "Log contact"}
+      // The contact is already saved, so closing here only skips the follow-up.
+      onClose={() => (saved ? finish(saved) : onClose())}
+    >
+      {saved ? (
+        <NextForm {...props} contact={saved} onSaved={(followUp) => finish(saved, followUp)} />
+      ) : (
+        <ContactForm key={round} {...props} onSaved={(contact) => (contact.happened === "spoke" ? finish(contact) : setSaved(contact))} />
+      )}
+    </Drawer>
   );
 }
 

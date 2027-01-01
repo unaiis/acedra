@@ -1,0 +1,90 @@
+.page {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  padding-top: var(--space-4);
+}
+
+.page > header {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  text-align: center;
+}
+
+.page h1 {
+  font: var(--text-button);
+}
+
+.page > header a {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: var(--space-2);
+}
+
+.name,
+.card h2 {
+  color: var(--ink);
+  font: var(--text-heading);
+}
+
+.card ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-chip);
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font: var(--text-label);
+}
+
+.note {
+  font-size: 0.8125rem;
+}
+
+.card dl {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.card dt {
+  margin-bottom: 0.125rem;
+  color: var(--ink);
+  font: 500 0.9375rem/1.25rem var(--font);
+}
+
+.card dd {
+  margin: 0;
+}
+
+.page form button {
+  --soft-button: var(--purple-200);
+  width: 100%;
+}

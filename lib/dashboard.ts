@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import type { ClosingItem } from "@/components/close-follow-up";
-import { channelName, clock, count, dueDate, monthName, shortDate } from "./format";
+import type { Guardian } from "@/components/log-contact";
+import { channelName, clock, count, dateTime, dueDate, monthName, shortDate } from "./format";
 import { getInfo, getMyBatches, type Student } from "./onboarding";
 import { requireMentor } from "./session";
 
@@ -49,6 +50,9 @@ export type QueueRow = {
   due: string;
   timing: Timing;
   withTeacher: boolean;
+  owner: string;
+  /** Only for a parent update. Empty when no parent is on record. */
+  guardians?: Guardian[];
   action: { label: string; href: string };
   closing?: ClosingItem;
 };
@@ -193,7 +197,7 @@ type Test = {
 
 export async function getDashboard() {
   const { supabase, person } = await requireMentor();
-  const [work, batches, ids, queue, summaries, tests, pendingResults] = await Promise.all([
+  const [work, batches, ids, queue, summaries, tests, pendingResults, parentsOnRecord] = await Promise.all([
     getOpenWork(),
     getMyBatches(supabase),
     supabase.from("students").select("id, code").overrideTypes<{ id: string; code: string }[], { merge: false }>(),
@@ -214,6 +218,11 @@ export async function getDashboard() {
       .select("student_id, test_id")
       .eq("status", "pending")
       .overrideTypes<{ student_id: string; test_id: string }[], { merge: false }>(),
+    supabase
+      .from("guardians")
+      .select("id, student_id, full_name, relation, verified")
+      .order("verified", { ascending: false })
+      .overrideTypes<(Guardian & { student_id: string })[], { merge: false }>(),
   ]);
   const { info, reviews, followUps, followUpsDue, parents, parentsDue } = work;
   const today = info.sample_today;
@@ -223,6 +232,7 @@ export async function getDashboard() {
   const queueRows = read(queue, "the work queue");
   const allTests = read(tests, "tests");
   const waiting = read(pendingResults, "pending results");
+  const guardians = read(parentsOnRecord, "parents");
 
   const dueText = (due: string | null) => {
     const timing = timingOf(due, today);
@@ -413,6 +423,7 @@ export async function getDashboard() {
           title: `${row.title} (${test.entered_count} / ${test.expected_count})`,
           detail: test.entered_count ? "Assessment · missing marks show as Pending" : "Assessment · shows as Pending, never 0",
           withTeacher: true,
+          owner: test.owner_label,
           action: { label: "Ask teacher", href: `/assessments/${test.id}?from=dashboard` },
         },
       ];
@@ -440,6 +451,13 @@ export async function getDashboard() {
         title: reason.title,
         detail,
         withTeacher: row.kind === "follow_up" && followUp?.owner.role === "teacher",
+        owner: row.kind === "follow_up" && followUp ? ownerName(followUp.owner, person.id) : "Me",
+        guardians:
+          row.kind === "parent_update"
+            ? guardians
+                .filter((item) => item.student_id === row.student_id)
+                .map(({ id, full_name, relation, verified }) => ({ id, full_name, relation, verified }))
+            : undefined,
         action: reason.action,
         closing: reason.closing,
       },
@@ -483,8 +501,7 @@ function getRecent(tests: Test[], today: string): RecentTest[] {
   });
 }
 
-/** When the records shown on every page were last updated. */
-export const getFreshness = cache(async () => {
+const getUpdated = cache(async () => {
   const { supabase } = await requireMentor();
   const [info, latest] = await Promise.all([
     getInfo(supabase),
@@ -498,7 +515,18 @@ export const getFreshness = cache(async () => {
       .overrideTypes<{ updated_on: string }[], { merge: false }>(),
   ]);
   const results = read(latest, "the latest results")[0];
-  const sameDay = shortDate(info.data_updated_at) === shortDate(info.sample_today);
-  const attendance = `Attendance ${sameDay ? "today" : shortDate(info.data_updated_at)} ${clock(info.data_updated_at)}`;
-  return results ? `${attendance} · Results ${shortDate(results.updated_on)}` : attendance;
+  return { attendance: info.data_updated_at, today: info.sample_today, results: results ? ` · Results ${shortDate(results.updated_on)}` : "" };
 });
+
+/** When the records shown on every page were last updated. */
+export async function getFreshness() {
+  const { attendance, today, results } = await getUpdated();
+  const day = shortDate(attendance);
+  return `Attendance ${day === shortDate(today) ? "today" : day} ${clock(attendance)}${results}`;
+}
+
+/** The same, as the phone shows it. */
+export async function getFreshnessWithDate() {
+  const { attendance, results } = await getUpdated();
+  return `Data updated · Attendance ${dateTime(attendance)}${results}`;
+}

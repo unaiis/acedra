@@ -1019,3 +1019,10 @@
     display: none;
   }
 }
+
+/* A phone shows Today instead. */
+@media (max-width: 40rem) {
+  .page {
+    display: none;
+  }
+}

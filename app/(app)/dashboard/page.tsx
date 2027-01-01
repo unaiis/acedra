@@ -1,28 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fullDate } from "@/lib/format";
-import { getDashboard, type RecentTest } from "@/lib/dashboard";
+import { getDashboard, getFreshnessWithDate, type RecentTest } from "@/lib/dashboard";
 import { requireMentor } from "@/lib/session";
 import { CloseFollowUpProvider } from "@/components/close-follow-up";
 import { Icon } from "@/components/icon";
+import { LogContactProvider } from "@/components/log-contact";
 import { getFormOptions } from "@/lib/follow-ups";
 import { Desk } from "./desk";
 import { Queue } from "./queue";
+import { Today } from "./today";
 import styles from "./dashboard.module.css";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const { person } = await requireMentor();
-  const [{ from, tips }, desk, options] = await Promise.all([searchParams, getDashboard(), getFormOptions()]);
+  const [{ from, tips }, desk, options, updated] = await Promise.all([
+    searchParams,
+    getDashboard(),
+    getFormOptions(),
+    getFreshnessWithDate(),
+  ]);
 
   return (
-    <div className={styles.page}>
-      <header>
-        <h1>Good morning, {person.full_name}</h1>
-        <p className={styles.lead}>Here’s what needs your attention today · {fullDate(desk.today)}</p>
-      </header>
-      <CloseFollowUpProvider options={options}>
+    <CloseFollowUpProvider options={options}>
+      {/* A phone shows Today instead. CSS shows one of the two. */}
+      <div className={styles.page}>
+        <header>
+          <h1>Good morning, {person.full_name}</h1>
+          <p className={styles.lead}>Here’s what needs your attention today · {fullDate(desk.today)}</p>
+        </header>
         <Desk
           batches={desk.batches}
           cards={desk.cards}
@@ -31,9 +39,18 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           showTips={from === "welcome" || tips === "1"}
         />
         <Queue rows={desk.queue} />
-      </CloseFollowUpProvider>
-      <Recent tests={desk.recent} />
-    </div>
+        <Recent tests={desk.recent} />
+      </div>
+      <LogContactProvider options={options}>
+        <Today
+          name={person.full_name}
+          date={fullDate(desk.today)}
+          updated={updated}
+          rows={desk.queue}
+          hasStudents={desk.batches.length > 0}
+        />
+      </LogContactProvider>
+    </CloseFollowUpProvider>
   );
 }
 

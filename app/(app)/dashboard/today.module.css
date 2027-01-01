@@ -1,0 +1,396 @@
+/* Today: the dashboard on a phone. */
+.page {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .web {
+    display: none;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+  }
+}
+
+.page h2 {
+  font: var(--text-heading);
+}
+
+.small {
+  color: #6b6778;
+  font: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.header h1 {
+  font: var(--text-title);
+  overflow-wrap: anywhere;
+}
+
+.header p {
+  color: #6b6778;
+}
+
+.header a {
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.updated {
+  position: relative;
+  padding-left: var(--space-4);
+  color: #6b6778;
+  font: var(--text-small);
+}
+
+.updated::before {
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--done-text);
+  content: "";
+}
+
+.waiting::before {
+  background: #8d889b;
+}
+
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* The next thing to do */
+.next {
+  display: grid;
+  gap: 0.875rem;
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(135deg, #4a2d88, #7e5fbe);
+  color: var(--on-dark);
+}
+
+.next h2 {
+  overflow-wrap: anywhere;
+}
+
+.next .small {
+  color: rgb(255 255 255 / 85%);
+}
+
+.next h2 + .small {
+  margin-top: var(--space-1);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: rgb(255 255 255 / 85%);
+  font-size: 0.8125rem;
+}
+
+.tag,
+.due {
+  flex: none;
+  padding: var(--space-1) 0.625rem;
+  border-radius: var(--radius-chip);
+  font: var(--text-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tag {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.tagLate {
+  background: #c2303a;
+  color: var(--on-dark);
+}
+
+.actions {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-2);
+}
+
+.light,
+.glass,
+.action {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: 1.375rem;
+  font: var(--text-label);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.light {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.glass {
+  background: rgb(255 255 255 / 18%);
+  color: var(--on-dark);
+}
+
+.light:focus-visible,
+.glass:focus-visible {
+  outline-color: var(--on-dark);
+}
+
+.load {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.load span {
+  height: 0.375rem;
+  border-radius: 0.1875rem;
+  background: var(--surface);
+}
+
+.load [data-part="1"] {
+  opacity: 0.65;
+}
+
+.load [data-part="2"] {
+  opacity: 0.3;
+}
+
+/* The queue */
+.page section > h2 + .small {
+  margin-top: 0.125rem;
+}
+
+.page section[aria-labelledby] {
+  padding-top: var(--space-2);
+}
+
+.filters {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) calc(var(--space-5) * -1) 0;
+  padding: 0 var(--space-5);
+  overflow-x: auto;
+  scroll-padding-inline: var(--space-5);
+  scrollbar-width: none;
+}
+
+.filters button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.9375rem;
+  border: 0;
+  border-radius: 1.375rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 0.8125rem/1.25rem var(--font);
+  cursor: pointer;
+}
+
+.filters [aria-pressed="true"] {
+  background: var(--purple-300);
+  color: var(--purple-800);
+}
+
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+
+.empty {
+  margin-top: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.group h3 {
+  margin-block: var(--space-3);
+  color: #6b6778;
+  font: var(--text-small);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.group ul {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(117 84 184 / 8%);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.top > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.top h4 {
+  font: var(--text-button);
+  overflow-wrap: anywhere;
+}
+
+/* The link covers the card, so a tap anywhere opens the student. */
+.top h4 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.top h4 a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.test {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--purple-200);
+  color: var(--purple-700);
+  font: var(--text-small);
+  font-weight: 500;
+}
+
+.due {
+  background: var(--purple-50);
+  color: var(--ink);
+}
+
+.late {
+  background: #fcebec;
+  color: var(--overdue-text);
+}
+
+.title {
+  font: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+.title + .small {
+  margin-top: 0.125rem;
+}
+
+.action {
+  position: relative;
+  flex: none;
+  background: var(--purple-200);
+  color: var(--purple-700);
+}
+
+/* No students, or a page that did not load */
+.message {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 2.25rem var(--space-6) var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  text-align: center;
+}
+
+.message > span {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: var(--space-2);
+  border-radius: 50%;
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font: var(--text-title);
+}
+
+.message h1,
+.message h2 {
+  font: var(--text-heading);
+}
+
+.message p {
+  margin-bottom: var(--space-2);
+  color: var(--ink-soft);
+}
+
+.message > :is(a, button) {
+  width: 100%;
+}
+
+/* Loading */
+.wait span {
+  width: 60%;
+  height: 0.875rem;
+  border-radius: 0.4375rem;
+  background: var(--purple-200);
+  animation: wait 1.2s ease-in-out infinite alternate;
+}
+
+.wait span:first-child {
+  width: 35%;
+  height: 1.5rem;
+  border-radius: 0.75rem;
+}
+
+.wait span:last-child {
+  width: 100%;
+  height: 2.75rem;
+  border-radius: 1.375rem;
+}
+
+.next.wait {
+  min-height: 15rem;
+  align-content: space-between;
+}
+
+.next.wait span {
+  background: rgb(255 255 255 / 30%);
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.5;
+  }
+}
