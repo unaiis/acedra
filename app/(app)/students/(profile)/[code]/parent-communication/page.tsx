@@ -3,11 +3,13 @@ import { LogContact } from "@/components/log-contact";
 import { getFormOptions } from "@/lib/follow-ups";
 import { getParentTab, outcomeName } from "@/lib/parents";
 import { getStudent } from "@/lib/student";
+import { TabLink } from "../tabs";
 import profile from "../profile.module.css";
 import styles from "./parent.module.css";
 
-export default async function StudentParent({ params }: { params: Promise<{ code: string }> }) {
-  const student = await getStudent((await params).code);
+export default async function StudentParent({ params, searchParams }: PageProps<"/students/[code]/parent-communication">) {
+  const [{ code }, { log: logging }] = await Promise.all([params, searchParams]);
+  const student = await getStudent(code);
   if (!student) notFound();
   const [{ guardians, lastContact, nextUpdate, before, log }, options] = await Promise.all([getParentTab(student), getFormOptions()]);
   return (
@@ -48,6 +50,9 @@ export default async function StudentParent({ params }: { params: Promise<{ code
               <li key={index}>{line}</li>
             ))}
           </ul>
+          <TabLink className={styles.report} code={student.code} slug="report">
+            Create progress report
+          </TabLink>
         </section>
       </div>
       <section className={`${profile.card} ${profile.list}`} aria-labelledby="log">
@@ -58,6 +63,7 @@ export default async function StudentParent({ params }: { params: Promise<{ code
           </div>
           {guardians.length > 0 && (
             <LogContact
+              startOpen={logging === "open"}
               options={options}
               guardians={guardians}
               student={{ code: student.code, name: student.full_name, photo: student.photo_path, batch: student.batches.name }}

@@ -15,6 +15,9 @@ export const dueDate = (value: string) => `${weekday.format(asDate(value))}, ${s
 export const fullDate = (value: string) =>
   `${longWeekday.format(asDate(value))}, ${shortDate(value)} ${year.format(asDate(value))}`;
 
+/** 15 December */
+export const longDate = (value: string) => `${Number(shortDate(value).slice(0, 2))} ${monthName(value)}`;
+
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const twoDigits = (n: number) => String(n).padStart(2, "0");
 export const initials = (name: string) =>

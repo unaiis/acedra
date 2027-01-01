@@ -15,11 +15,20 @@ type Props = {
   student: FormStudent;
   guardians: { id: string; full_name: string; relation: string; verified: boolean }[];
   options: FormOptions;
+  /** Opens the form with the page, such as after downloading a report. */
+  startOpen?: boolean;
 };
 type Saved = { id: string; detail: string; happened: string; note: string; relation: string };
 
 export function LogContact(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(props.startOpen ?? false);
+  // Without this, going back to this page or reloading it would open the form again.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("log")) return;
+    url.searchParams.delete("log");
+    window.history.replaceState(null, "", url);
+  }, []);
   // Closing keeps what was typed. Saving starts a new, empty form.
   const [round, setRound] = useState(0);
   // Set when the contact is saved and its follow-up is still to be written.
