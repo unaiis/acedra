@@ -16,7 +16,7 @@ const tabs = [
 ];
 
 /** Back goes to the page the mentor came from, also after changing tabs. */
-function usePlace(): { name: string; href: string } {
+export function usePlace(): { name: string; href: string } {
   const params = useSearchParams();
   const code = usePathname().split("/")[2];
   switch (params.get("from")) {
@@ -30,8 +30,11 @@ function usePlace(): { name: string; href: string } {
       return { name: "Review list", href: `/students?view=review&student=${code}` };
     case "search":
       return { name: "search results", href: `/search?q=${encodeURIComponent(params.get("q") ?? "")}` };
-    default:
-      return { name: "My students", href: "/students" };
+    default: {
+      // The phone list keeps its search and batch in the address.
+      const kept = new URLSearchParams([...params].filter(([key]) => key === "q" || key === "batch"));
+      return { name: "My students", href: `/students${kept.size ? `?${kept}` : ""}` };
+    }
   }
 }
 

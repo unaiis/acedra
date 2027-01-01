@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getReviewList } from "@/lib/reviews";
+import { requireMentor } from "@/lib/session";
 import { getStudentList } from "@/lib/students";
 import shared from "../../follow-ups/follow-ups.module.css";
 import profile from "../(profile)/[code]/profile.module.css";
+import phone from "../phone.module.css";
 import { AllStudents } from "./all-students";
+import { PhoneStudents } from "./phone-students";
 import { ReviewView } from "./review-view";
 
 export async function generateMetadata({ searchParams }: PageProps<"/students">): Promise<Metadata> {
@@ -12,11 +15,11 @@ export async function generateMetadata({ searchParams }: PageProps<"/students">)
 }
 
 export default async function StudentsPage({ searchParams }: PageProps<"/students">) {
-  const [{ view, student, from }, list, reviews] = await Promise.all([searchParams, getStudentList(), getReviewList()]);
+  const [{ view, student, from }, list, reviews, { person }] = await Promise.all([searchParams, getStudentList(), getReviewList(), requireMentor()]);
   const reviewing = view === "review";
   const fromDashboard = from === "dashboard";
-  return (
-    <div className={shared.page}>
+  const web = (
+    <div className={reviewing ? shared.page : `${shared.page} ${phone.web}`}>
       {fromDashboard && (
         <Link className={profile.back} href="/dashboard">
           <span aria-hidden="true">‹</span> Back to dashboard
@@ -39,5 +42,13 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
         <AllStudents list={list} />
       )}
     </div>
+  );
+  // The review list is web work. On a phone, students to review are on Today.
+  if (reviewing) return web;
+  return (
+    <>
+      {web}
+      <PhoneStudents list={list} me={person.id} />
+    </>
   );
 }

@@ -9,7 +9,7 @@ export default async function StudentObservations({ params }: { params: Promise<
   if (!student) notFound();
   return (
     <ObservationsView
-      student={{ code: student.code, name: student.full_name }}
+      student={{ code: student.code, name: student.full_name, photo: student.photo_path, batch: student.batches.name }}
       notes={newestObservations(student).map((row) => ({
         id: row.id,
         category: row.category,

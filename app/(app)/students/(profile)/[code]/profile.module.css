@@ -280,3 +280,10 @@
     line-height: 2rem;
   }
 }
+
+/* On a phone the quick view takes the place of the header, the tabs and the overview. */
+@media (max-width: 40rem) {
+  .page:has(> [data-phone-page]) > :not([data-phone-page]) {
+    display: none;
+  }
+}

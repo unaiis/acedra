@@ -16,16 +16,19 @@ type Props = {
   student?: FormStudent;
   choices?: { name: string; students: { code: string; name: string }[] }[];
   className?: string;
+  /** The quick view lists open follow-ups itself, so saving stays there. */
+  stay?: boolean;
+  children?: React.ReactNode;
 };
 
-export function NewFollowUp({ className, ...props }: Props) {
+export function NewFollowUp({ className, children = "New follow-up", ...props }: Props) {
   const [open, setOpen] = useState(false);
   // Closing keeps what was typed. Saving starts a new, empty form.
   const [round, setRound] = useState(0);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        New follow-up
+        {children}
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title="New follow-up">
         <Form
@@ -41,7 +44,7 @@ export function NewFollowUp({ className, ...props }: Props) {
   );
 }
 
-function Form({ options, student, choices, onSaved }: Omit<Props, "className"> & { onSaved: () => void }) {
+function Form({ options, student, choices, stay, onSaved }: Omit<Props, "className" | "children"> & { onSaved: () => void }) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
@@ -76,6 +79,7 @@ function Form({ options, student, choices, onSaved }: Omit<Props, "className"> &
         undo: () => undoFollowUp(saved),
         undone: "Follow-up removed",
       });
+      if (stay) return;
       if (path !== list || !student) router.push(query && student ? `${list}?${query}` : list, { scroll: false });
     });
   }

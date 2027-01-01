@@ -169,7 +169,7 @@ function Face({ row, size }: { row: QueueRow; size: number }) {
   );
 }
 
-function NoStudents() {
+export function NoStudents() {
   const router = useRouter();
   const [checking, startChecking] = useTransition();
   return (
