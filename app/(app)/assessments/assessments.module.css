@@ -1,0 +1,226 @@
+.good,
+.waiting,
+.neutral {
+  display: inline-block;
+  flex: none;
+  padding: var(--space-1) 0.625rem;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.good {
+  background: var(--done-bg);
+  color: var(--done-text);
+}
+
+.waiting {
+  background: var(--pending-bg);
+  color: var(--pending-text);
+}
+
+.table,
+.table tbody {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.table tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+.table thead tr {
+  padding-block: 0;
+}
+
+.tests {
+  --columns: 256fr 106fr 96fr 176fr 116fr 196fr 110fr;
+}
+
+.marks {
+  --columns: 316fr 176fr 136fr 428fr;
+  margin-top: var(--space-3);
+}
+
+.table tbody tr {
+  min-height: 4rem;
+  border-radius: 1rem;
+  background: var(--surface-soft);
+}
+
+.tests tbody tr {
+  transition: background-color 160ms ease;
+}
+
+.tests tbody tr:hover {
+  background: var(--purple-50);
+}
+
+.table th {
+  padding: 0 var(--space-2) 0 0;
+  color: var(--ink-soft);
+  font: var(--text-body);
+  text-align: left;
+}
+
+.table td {
+  min-width: 0;
+  padding: 0 var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.table strong {
+  display: block;
+  font: var(--text-label);
+}
+
+.tests td:first-child span,
+.student span span {
+  color: var(--ink-soft);
+}
+
+.table .student {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.action a {
+  display: inline-grid;
+  place-items: center;
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border-radius: 1rem;
+  background: var(--purple-300);
+  color: var(--ink);
+  font: var(--text-label);
+  text-decoration: none;
+}
+
+/* The link covers the row, so the whole row can be clicked. */
+.action a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  content: "";
+}
+
+.action a:focus-visible {
+  outline: none;
+}
+
+.action a:focus-visible::after {
+  outline: 3px solid var(--purple-600);
+  outline-offset: 2px;
+}
+
+.empty {
+  display: grid;
+  align-items: center;
+  min-height: 5.5rem;
+  padding: var(--space-4);
+  border-radius: 1rem;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+}
+
+.head,
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.owner > p {
+  flex: 1 1 16rem;
+  color: var(--ink-soft);
+}
+
+.owner > button {
+  min-height: 2.75rem;
+  font: var(--text-label);
+}
+
+.bar {
+  height: 0.5rem;
+  margin-block: var(--space-3);
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: #eeeaf5;
+}
+
+.bar > div {
+  height: 100%;
+  border-radius: 0.25rem;
+  background: var(--purple-600);
+}
+
+.all {
+  min-height: 2.75rem;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-7, 1.75rem);
+  border: 0;
+  border-radius: 1.375rem;
+  background: var(--purple-100);
+  color: var(--purple-700);
+  font: var(--text-label);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.all:hover {
+  background: var(--purple-200);
+}
+
+.note {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: 1rem;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 78rem) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .table td {
+    padding: 0;
+  }
+
+  .table td:first-child {
+    flex: 1 1 100%;
+  }
+
+  .table [data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ink-soft);
+  }
+
+  .action {
+    margin-left: auto;
+  }
+
+  .action a {
+    min-height: 2.75rem;
+    border-radius: 1.375rem;
+  }
+}

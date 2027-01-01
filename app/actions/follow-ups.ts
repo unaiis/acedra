@@ -19,17 +19,28 @@ function isDay(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 
+/** What needs doing, the date and the note: the same checks for every follow-up. */
+function checkText(form: FormData, today: string) {
+  const title = text(form, "title");
+  const note = text(form, "note");
+  const dueChoice = text(form, "due");
+  const due = dueChoice === "pick" ? text(form, "date") : dueChoice;
+  const errors: Errors = {};
+  if (!title) errors.title = "Write what needs doing.";
+  else if (title.length > 200) errors.title = "Use 200 characters or fewer. Put the details in the note.";
+  if (due !== "none" && !isDay(due)) errors.due = "Choose a date.";
+  else if (due !== "none" && due < today) errors.due = `Choose ${shortDate(today)} or a later day.`;
+  if (note.length > 2000) errors.note = "Use 2,000 characters or fewer.";
+  return { errors, fields: { title, due_on: due === "none" ? null : due, note: note || null } };
+}
+
 /** Reads and checks the follow-up fields. Used for a new follow-up and for the next one after closing. */
 async function checkFields(form: FormData) {
   const { supabase, person } = await requireMentor();
   const code = text(form, "student");
-  const title = text(form, "title");
   const type = text(form, "type");
   const owner = text(form, "owner");
   const teacher = text(form, "teacher");
-  const note = text(form, "note");
-  const dueChoice = text(form, "due");
-  const due = dueChoice === "pick" ? text(form, "date") : dueChoice;
 
   const [{ sample_today: today }, student, staff] = await Promise.all([
     getInfo(supabase),
@@ -41,10 +52,8 @@ async function checkFields(form: FormData) {
     return { errors: { form: "The follow-up was not saved. Try again in a few minutes." } satisfies Errors };
   }
 
-  const errors: Errors = {};
+  const { errors, fields } = checkText(form, today);
   if (!student.data) errors.student = "Choose a student.";
-  if (!title) errors.title = "Write what needs doing.";
-  else if (title.length > 200) errors.title = "Use 200 characters or fewer. Put the details in the note.";
   if (!types.includes(type)) errors.type = "Choose a type.";
   const ownerId =
     owner === "me"
@@ -55,15 +64,12 @@ async function checkFields(form: FormData) {
           ? staff.data.find((row) => row.role === "admin")?.id
           : undefined;
   if (!ownerId) errors[owner === "teacher" ? "teacher" : "owner"] = owner === "teacher" ? "Choose the teacher." : "Choose an owner.";
-  if (due !== "none" && !isDay(due)) errors.due = "Choose a date.";
-  else if (due !== "none" && due < today) errors.due = `Choose ${shortDate(today)} or a later day.`;
-  if (note.length > 2000) errors.note = "Use 2,000 characters or fewer.";
   if (Object.keys(errors).length || !student.data) return { errors };
   return {
     code,
     student: student.data,
     today,
-    fields: { title, type, owner_id: ownerId, due_on: due === "none" ? null : due, note: note || null },
+    fields: { ...fields, type, owner_id: ownerId },
   };
 }
 
@@ -94,6 +100,48 @@ export async function createFollowUp(form: FormData): Promise<SaveResult> {
   };
 }
 
+/** A follow-up with the teacher who enters the marks of a test. Nothing is sent. */
+export async function askTeacher(form: FormData): Promise<{ ok: true; id: string } | Failed> {
+  const { supabase, person } = await requireMentor();
+  const failed: Failed = { ok: false, errors: { form: "The follow-up was not saved. What you wrote is still here. Try again." } };
+  const [{ sample_today: today }, test] = await Promise.all([
+    getInfo(supabase),
+    supabase
+      .from("tests")
+      .select("id, owner_id, entered_count, expected_count")
+      .eq("id", text(form, "test"))
+      .maybeSingle<{ id: string; owner_id: string | null; entered_count: number; expected_count: number }>(),
+  ]);
+  if (test.error || !test.data) {
+    console.error("Test was not read before asking:", test.error?.message ?? "not found");
+    return failed;
+  }
+  if (test.data.entered_count >= test.data.expected_count)
+    return { ok: false, errors: { form: "All marks are in now. Reload the page to see them." } };
+  const { errors, fields } = checkText(form, today);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const { data, error } = await supabase
+    .from("follow_ups")
+    .insert({
+      ...fields,
+      test_id: test.data.id,
+      type: "results",
+      owner_id: test.data.owner_id,
+      origin: `Added by you, ${shortDate(today)}`,
+      created_by: person.id,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error) {
+    // The database keeps one open request per test.
+    if (error.code === "23505") return { ok: false, errors: { form: "You already asked about these marks. That follow-up is still open." } };
+    console.error("Teacher follow-up was not saved:", error.code, error.message);
+    return failed;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, id: data.id };
+}
+
 /** Undo. The database allows it only for your own open follow-up, for 15 minutes. */
 export async function undoFollowUp(id: string): Promise<boolean> {
   const { supabase } = await requireMentor();
@@ -106,8 +154,8 @@ export async function undoFollowUp(id: string): Promise<boolean> {
 const outcomes = ["resolved", "partly_resolved", "not_resolved", "no_longer_needed"];
 type Closing = {
   type: string;
-  owner_id: string;
-  students: { code: string; guardians: { relation: string; verified: boolean }[] };
+  owner_id: string | null;
+  students: { code: string; guardians: { relation: string; verified: boolean }[] } | null;
 };
 
 /** Closes or cancels with a note. The contact log and the next follow-up are saved with it, or nothing is. */
@@ -137,13 +185,24 @@ export async function closeFollowUp(form: FormData): Promise<CloseResult> {
 
   let nextStep = null;
   if (outcome === "partly_resolved" || outcome === "not_resolved") {
-    form.set("student", item.students.code);
-    const checked = await checkFields(form);
-    if (checked.errors) return { ok: false, errors: checked.errors };
-    nextStep = { ...checked.fields, origin: `Next step, added ${shortDate(checked.today)}` };
+    let today: string;
+    let fields;
+    if (item.students) {
+      form.set("student", item.students.code);
+      const checked = await checkFields(form);
+      if (checked.errors) return { ok: false, errors: checked.errors };
+      ({ today, fields } = checked);
+    } else {
+      // About a test: the same teacher stays the owner.
+      ({ sample_today: today } = await getInfo(supabase));
+      const checked = checkText(form, today);
+      if (Object.keys(checked.errors).length) return { ok: false, errors: checked.errors };
+      fields = { ...checked.fields, type: item.type, owner_id: item.owner_id };
+    }
+    nextStep = { ...fields, origin: `Next step, added ${shortDate(today)}` };
   }
-  const calledParent = form.has("log") && outcome !== "no_longer_needed" && item.type === "parent_concern" && item.owner_id === person.id;
-  const guardian = [...item.students.guardians].sort((a, b) => Number(b.verified) - Number(a.verified)).at(0);
+  const calledParent = item.students && form.has("log") && outcome !== "no_longer_needed" && item.type === "parent_concern" && item.owner_id === person.id;
+  const guardian = [...(item.students?.guardians ?? [])].sort((a, b) => Number(b.verified) - Number(a.verified)).at(0);
 
   const { data, error } = await supabase.rpc("close_follow_up", {
     follow_up: id,

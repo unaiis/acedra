@@ -193,3 +193,21 @@
     min-height: 2.75rem;
   }
 }
+
+.fixed {
+  display: flex;
+  gap: 0.375rem;
+  justify-self: start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 1.25rem;
+  background: var(--purple-300);
+  color: var(--purple-800);
+  font: var(--text-label);
+}
+
+.topic {
+  padding: var(--space-3);
+  border-radius: 1rem;
+  background: var(--surface-soft);
+  font: var(--text-label);
+}

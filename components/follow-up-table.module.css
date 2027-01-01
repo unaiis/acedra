@@ -149,3 +149,14 @@
     flex: 1 1 100%;
   }
 }
+
+.testIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--purple-300);
+  color: var(--purple-700);
+}

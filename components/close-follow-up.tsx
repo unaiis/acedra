@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, useTrans
 import { unstable_rethrow } from "next/navigation";
 import { closeFollowUp, reopenFollowUp, type CloseResult, type Errors } from "@/app/actions/follow-ups";
 import type { FormOptions } from "@/lib/follow-ups";
+import { AskFields } from "./ask-fields";
 import { Drawer } from "./drawer";
 import { Chips, clearError, FollowUpFields, focusFirst, invalid, Problem, StudentCard, type FormStudent } from "./follow-up-form";
 import { useToast } from "./toast";
@@ -20,8 +21,12 @@ export type ClosingItem = {
   late: boolean;
   /** A call the mentor makes to a parent. Only then can closing also add to the contact log. */
   callsParent: boolean;
-  student: FormStudent;
+  /** A follow-up is about one student or one test. */
+  student: FormStudent | null;
+  test: { name: string; meta: string } | null;
 };
+
+const notResolved = "First follow-up was not fully resolved.";
 
 const CloseContext = createContext<(item: ClosingItem) => void>(() => {});
 
@@ -100,6 +105,7 @@ function Form({
   const [step, setStep] = useState<"close" | "next">("close");
   // Once opened, the second step stays, so going back loses nothing.
   const [reachedNext, setReachedNext] = useState(false);
+  const about = (item.student ?? item.test)!;
   const cancels = outcome === "no_longer_needed";
   const needsNext = outcome === "partly_resolved" || outcome === "not_resolved";
 
@@ -152,13 +158,13 @@ function Form({
         detail: cancels
           ? "Moved to Cancelled with your reason"
           : next
-            ? `The first note stays in the student’s history${contact ? " · added to contact log" : ""}`
+            ? `The first note stays in ${item.student ? "the student’s history" : "Completed"}${contact ? " · added to contact log" : ""}`
             : contact
               ? "Moved to Completed · added to contact log"
               : "Moved to Completed with your note",
         undo: () => reopenFollowUp(item.id, contact, next),
         undone: "Follow-up is open again",
-        undoneDetail: `${item.student.name} · ${item.title}`,
+        undoneDetail: `${about.name} · ${item.title}`,
       });
     });
   }
@@ -171,7 +177,7 @@ function Form({
         <div className={styles.about}>
           <strong>{item.title}</strong>
           <p>
-            {item.student.name} · {item.student.code} · {item.student.batch} · Owner: {item.owner}
+            {about.name} · {item.student ? `${item.student.code} · ${item.student.batch}` : item.test?.meta} · Owner: {item.owner}
           </p>
           <span className={item.late ? styles.late : styles.due}>{item.due}</span>
         </div>
@@ -203,12 +209,23 @@ function Form({
       </div>
       {reachedNext && (
         <div className={styles.form} hidden={step === "close"}>
-          <StudentCard student={item.student} />
-          <FollowUpFields
-            options={options}
-            errors={errors}
-            start={{ title: item.title, type: item.type, due: options.days[1].value, note: "First follow-up was not fully resolved." }}
-          />
+          {item.student ? (
+            <>
+              <StudentCard student={item.student} />
+              <FollowUpFields
+                options={options}
+                errors={errors}
+                start={{ title: item.title, type: item.type, due: options.days[1].value, note: notResolved }}
+              />
+            </>
+          ) : (
+            <>
+              <p className={styles.topic}>
+                {about.name} · {item.test?.meta}
+              </p>
+              <AskFields errors={errors} owner={item.owner} today={options.today} days={options.days} start={{ title: item.title, note: notResolved }} />
+            </>
+          )}
         </div>
       )}
       <div role="alert">

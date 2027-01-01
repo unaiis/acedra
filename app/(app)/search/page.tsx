@@ -49,7 +49,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <ul className={styles.tests} aria-label="Assessments found">
             {tests.map((test) => (
               <li key={test.id}>
-                <Link href={`/assessments/${test.id}`}>
+                <Link href={`/assessments/${test.id}?from=search&q=${encodeURIComponent(query)}`}>
                   <strong>{test.name}</strong>
                   <span>{test.note}</span>
                   <span>{test.results}</span>

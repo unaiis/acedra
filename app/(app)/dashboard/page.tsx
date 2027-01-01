@@ -49,7 +49,7 @@ function Recent({ tests }: { tests: RecentTest[] }) {
           <p>Result status by test. Scores are compared only within the same test type.</p>
         </div>
         <p className={styles.period}>Last 7 days</p>
-        <Link className={styles.viewAll} href="/assessments">
+        <Link className={styles.viewAll} href="/assessments?from=dashboard">
           View all <span aria-hidden="true">→</span>
         </Link>
       </header>

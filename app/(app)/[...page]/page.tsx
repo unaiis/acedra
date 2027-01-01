@@ -6,7 +6,6 @@ import styles from "./page.module.css";
 
 /** Pages that are designed but not built yet. Remove a line here when its real page is ready. */
 const pages: Record<string, { title: string; body: string }> = {
-  assessments: { title: "Assessments", body: "Which tests have results, which are waiting, and who to ask." },
   settings: { title: "Settings", body: "Your profile and how the app reminds you." },
   help: { title: "Help", body: "Short answers, and the two dashboard tips whenever you want them again." },
 };

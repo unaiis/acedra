@@ -148,7 +148,7 @@ export const getOpenWork = cache(async () => {
     info,
     reviews: read(reviews, "the review list"),
     followUps: allFollowUps,
-    followUpsDue: allFollowUps.filter((item) => item.student_id && item.due_on && item.due_on <= weekEnd),
+    followUpsDue: allFollowUps.filter((item) => item.due_on && item.due_on <= weekEnd),
     parents: allParents,
     parentsDue: allParents.filter((item) => item.status !== "later"),
   };
@@ -270,6 +270,7 @@ export async function getDashboard() {
             late: timingOf(followUp.due_on, today) === "overdue",
             callsParent: followUp.type === "parent_concern" && followUp.owner.id === person.id,
             student: { ...student, batch: batch.name },
+            test: null,
           },
         };
       if (parent)
@@ -328,7 +329,7 @@ export async function getDashboard() {
     entered: test.entered_count,
     expected: test.expected_count,
     owner: test.owner_label,
-    href: `/assessments/${test.id}`,
+    href: `/assessments/${test.id}?from=dashboard`,
   });
   const pendingTests = allTests
     .filter((test) => test.entered_count < test.expected_count)
@@ -406,7 +407,7 @@ export async function getDashboard() {
           title: `${row.title} (${test.entered_count} / ${test.expected_count})`,
           detail: test.entered_count ? "Assessment · missing marks show as Pending" : "Assessment · shows as Pending, never 0",
           withTeacher: true,
-          action: { label: "Ask teacher", href: `/assessments/${test.id}` },
+          action: { label: "Ask teacher", href: `/assessments/${test.id}?from=dashboard` },
         },
       ];
     }
@@ -471,7 +472,7 @@ function getRecent(tests: Test[], today: string): RecentTest[] {
         status === "Complete"
           ? `Updated ${shortDate(test.updated_on ?? test.held_on)} by ${owner.toLowerCase()}`
           : `Owner: ${owner} · ${status === "Partial" ? "ask to complete" : "results not entered yet"}`,
-      href: group.length > 1 ? "/assessments" : `/assessments/${test.id}`,
+      href: group.length > 1 ? "/assessments?from=dashboard" : `/assessments/${test.id}?from=dashboard`,
     };
   });
 }

@@ -1,4 +1,5 @@
 import { Avatar } from "./avatar";
+import { Icon } from "./icon";
 import { CloseFollowUpButton } from "./close-follow-up";
 import type { FollowUpRow } from "@/lib/follow-ups";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export function FollowUpTable({ rows, label, oneStudent = false }: { rows: Follo
     <table role="table" aria-label={label} className={`${styles.table} ${oneStudent ? styles.one : ""} ${canClose ? styles.canClose : ""}`}>
       <thead role="rowgroup">
         <tr role="row">
-          {!oneStudent && <th role="columnheader">Student</th>}
+          {!oneStudent && <th role="columnheader">{rows.some((row) => row.test) ? "Student or test" : "Student"}</th>}
           <th role="columnheader">What needs doing</th>
           <th role="columnheader">Type</th>
           <th role="columnheader">Owner</th>
@@ -38,15 +39,28 @@ export function FollowUpTable({ rows, label, oneStudent = false }: { rows: Follo
           <tr key={row.id} id={row.id} role="row">
             {!oneStudent && (
               <td role="cell" className={styles.student}>
-                <Link href={`/students/${row.student.code}/follow-ups?from=follow-ups`}>
-                  <Avatar name={row.student.name} photo={row.student.photo} size={36} />
-                  <span>
-                    <strong>{row.student.name}</strong>
-                    <span className={styles.soft}>
-                      {row.student.code} · {row.student.batch}
+                {row.student && (
+                  <Link href={`/students/${row.student.code}/follow-ups?from=follow-ups`}>
+                    <Avatar name={row.student.name} photo={row.student.photo} size={36} />
+                    <span>
+                      <strong>{row.student.name}</strong>
+                      <span className={styles.soft}>
+                        {row.student.code} · {row.student.batch}
+                      </span>
                     </span>
-                  </span>
-                </Link>
+                  </Link>
+                )}
+                {row.test && (
+                  <Link href={`/assessments/${row.test.id}?from=follow-ups`}>
+                    <span className={styles.testIcon}>
+                      <Icon name="document" size={16} />
+                    </span>
+                    <span>
+                      <strong>{row.test.name}</strong>
+                      <span className={styles.soft}>{row.test.meta}</span>
+                    </span>
+                  </Link>
+                )}
               </td>
             )}
             <td role="cell" className={styles.what}>
@@ -69,7 +83,7 @@ export function FollowUpTable({ rows, label, oneStudent = false }: { rows: Follo
             {canClose && (
               <td role="cell">
                 {row.closing && (
-                  <CloseFollowUpButton className={styles.action} item={row.closing} aria-label={`Close follow-up: ${row.title}, ${row.student.name}`}>
+                  <CloseFollowUpButton className={styles.action} item={row.closing} aria-label={`Close follow-up: ${row.title}, ${(row.student ?? row.test)?.name}`}>
                     Close follow-up
                   </CloseFollowUpButton>
                 )}

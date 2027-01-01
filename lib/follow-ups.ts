@@ -55,7 +55,9 @@ export async function getStudentChoices() {
 export type Status = "open" | "completed" | "cancelled";
 export type FollowUpRow = {
   id: string;
-  student: { code: string; name: string; photo: string | null; batch: string };
+  /** A follow-up is about one student or one test. */
+  student: { code: string; name: string; photo: string | null; batch: string } | null;
+  test: { id: string; name: string; meta: string } | null;
   title: string;
   detail: string | null;
   note: string | null;
@@ -79,11 +81,12 @@ type Row = {
   status: Status;
   close_note: string | null;
   closed_on: string | null;
-  owner: PersonRow;
-  students: { code: string; full_name: string; photo_path: string | null; batches: { name: string } };
+  owner: PersonRow | null;
+  students: { code: string; full_name: string; photo_path: string | null; batches: { name: string } } | null;
+  tests: { id: string; name: string; held_on: string; owner_label: string; batches: { name: string } } | null;
 };
 
-/** Every follow-up about my students, or about one of them. Open ones by due date, closed ones newest first. */
+/** Every follow-up about my students and their tests, or about one student. Open ones by due date, closed ones newest first. */
 export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
   const { supabase, person } = await requireMentor();
   let query = supabase
@@ -91,7 +94,8 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
     .select(
       `id, title, type, origin, note, due_on, status, close_note, closed_on,
        owner:people!follow_ups_owner_id_fkey (id, full_name, role, subject),
-       students!inner (code, full_name, photo_path, batches (name))`,
+       students${code ? "!inner" : ""} (code, full_name, photo_path, batches (name)),
+       tests (id, name, held_on, owner_label, batches (name))`,
     );
   if (code) query = query.eq("students.code", code);
   const [{ info }, result] = await Promise.all([
@@ -105,16 +109,19 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
   return [...open, ...closed].map((row) => {
     const timing = row.due_on ? timingOf(row.due_on, today) : "none";
     const isOpen = row.status === "open";
-    const student = {
+    const student = row.students && {
       code: row.students.code,
       name: row.students.full_name,
       photo: row.students.photo_path,
       batch: row.students.batches.name,
     };
-    const owner = ownerName(row.owner, person.id);
+    const test = row.tests && { id: row.tests.id, name: row.tests.name, meta: `${row.tests.batches.name} · ${shortDate(row.tests.held_on)}` };
+    // Several teachers can share one test, and then there is no single name.
+    const owner = row.owner ? ownerName(row.owner, person.id) : (row.tests?.owner_label ?? "");
     return {
       id: row.id,
       student,
+      test,
       closing: isOpen
         ? {
             id: row.id,
@@ -123,8 +130,9 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
             owner,
             due: closingDue(row.due_on, today),
             late: timing === "overdue",
-            callsParent: row.type === "parent_concern" && row.owner.id === person.id,
+            callsParent: row.type === "parent_concern" && row.owner?.id === person.id,
             student,
+            test,
           }
         : null,
       title: row.title,
@@ -132,7 +140,7 @@ export async function getFollowUps(code?: string): Promise<FollowUpRow[]> {
       note: row.note,
       type: row.type,
       owner,
-      ownerKind: row.owner.id === person.id ? "me" : row.owner.role === "teacher" ? "teacher" : "other",
+      ownerKind: row.owner?.id === person.id ? "me" : !row.owner || row.owner.role === "teacher" ? "teacher" : "other",
       due: !row.due_on
         ? "No date"
         : isOpen && timing === "overdue"
