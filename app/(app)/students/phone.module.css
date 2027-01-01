@@ -4,7 +4,8 @@
 }
 
 @media (max-width: 40rem) {
-  .web {
+  /* Twice, so it wins over the page's own class in any loading order. */
+  .web.web {
     display: none;
   }
 
@@ -63,6 +64,10 @@
   background: none;
   color: var(--ink);
   font: var(--text-lead);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .search input::placeholder {
@@ -142,7 +147,7 @@
   list-style: none;
 }
 
-.list a {
+.list :is(a, button) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -153,11 +158,20 @@
   text-decoration: none;
 }
 
-.list a:active {
+.list button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list :is(a, button):active {
   background: var(--purple-50);
 }
 
-.list a:focus-visible {
+.list :is(a, button):focus-visible {
   outline-offset: -3px;
 }
 

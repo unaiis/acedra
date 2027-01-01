@@ -2,21 +2,18 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { AddObservation } from "@/components/add-observation";
 import { Avatar } from "@/components/avatar";
 import type { FormStudent } from "@/components/follow-up-form";
-import { LogContactButton, LogContactProvider } from "@/components/log-contact";
-import { NewFollowUp } from "@/components/new-follow-up";
-import type { FormOptions } from "@/lib/follow-ups";
 import type { QuickViewData } from "@/lib/quick-view";
+import { QuickAddButton } from "../../../quick-add";
 import { addRecent } from "../../recent";
 import { usePlace } from "./tabs";
 import styles from "../../phone.module.css";
 
-type Props = { student: FormStudent & { roll: number }; data: QuickViewData; options: FormOptions };
+type Props = { student: FormStudent & { roll: number }; data: QuickViewData };
 
 /** The student's page on a phone. Charts, tabs and reports stay on the web. */
-export function QuickView({ student, data, options }: Props) {
+export function QuickView({ student, data }: Props) {
   const { why, attendance, facts, followUps, lastContact, nextUpdate, guardians, observation, me } = data;
   const place = usePlace();
   useEffect(() => addRecent(me, student.code), [me, student.code]);
@@ -54,24 +51,22 @@ export function QuickView({ student, data, options }: Props) {
         )}
         <p>{attendance.text}</p>
       </section>
-      <LogContactProvider options={options}>
-        <div className={styles.actions}>
-          <AddObservation student={student}>
-            <Line path="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-            Note
-          </AddObservation>
-          <NewFollowUp student={student} options={options} stay>
-            <Line path="M12 5v14M5 12h14" />
-            Follow-up
-          </NewFollowUp>
-          {guardians.length > 0 && (
-            <LogContactButton target={{ student, guardians }}>
-              <Line path="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
-              Contact parent
-            </LogContactButton>
-          )}
-        </div>
-      </LogContactProvider>
+      <div className={styles.actions}>
+        <QuickAddButton>
+          <Line path="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          Note
+        </QuickAddButton>
+        <QuickAddButton kind="follow-up">
+          <Line path="M12 5v14M5 12h14" />
+          Follow-up
+        </QuickAddButton>
+        {guardians.length > 0 && (
+          <QuickAddButton kind="contact">
+            <Line path="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+            Contact parent
+          </QuickAddButton>
+        )}
+      </div>
       <dl className={styles.facts}>
         {facts.map((fact) => (
           <div key={fact.label} className={styles.card}>

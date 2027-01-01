@@ -11,6 +11,11 @@ import { NoStudents } from "../../dashboard/today";
 import { readRecent, watchRecent } from "../recent";
 import styles from "../phone.module.css";
 
+type Shown = Pick<StudentRow, "code" | "name" | "photo" | "batch" | "roll" | "status">;
+
+export const matches = (row: Shown, words: string) =>
+  row.name.toLowerCase().includes(words) || row.code.toLowerCase().includes(words) || String(row.roll) === words;
+
 /** My students on a phone: find one student fast. Full lists and filters stay on the web. */
 export function PhoneStudents({ list: { rows, batches }, me }: { list: StudentList; me: string }) {
   const params = useSearchParams();
@@ -42,9 +47,7 @@ export function PhoneStudents({ list: { rows, batches }, me }: { list: StudentLi
   const inBatch = sorted.filter((row) => !batch || row.batch === batch);
   const opened = recent.split(",").flatMap((code) => inBatch.find((row) => row.code === code) ?? []);
   // Search looks in all batches, so a chosen batch never hides a student.
-  const found = sorted.filter(
-    (row) => row.name.toLowerCase().includes(words) || row.code.toLowerCase().includes(words) || String(row.roll) === words,
-  );
+  const found = sorted.filter((row) => matches(row, words));
 
   return (
     <div className={styles.page} data-phone-page>
@@ -127,26 +130,35 @@ function List({ title, rows, query }: { title: string; rows: StudentRow[]; query
         {rows.map((row) => (
           <li key={row.code}>
             <Link href={`/students/${row.code}${query}`}>
-              <Avatar name={row.name} photo={row.photo} size={44} />
-              <span className={styles.name}>
-                <strong>{row.name}</strong>
-                <span>
-                  {row.code} · {row.batch.replace(" ", "\u00a0")} · Roll{"\u00a0"}
-                  {row.roll}
-                </span>
-              </span>
-              {row.status && (
-                <em className={styles.status} data-tone={row.status.tone}>
-                  {row.status.text}
-                </em>
-              )}
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7.5 5l5 5-5 5" />
-              </svg>
+              <RowInside row={row} />
             </Link>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** One student in a list: face, name, why they are listed. Used here and in Quick add. */
+export function RowInside({ row }: { row: Shown }) {
+  return (
+    <>
+      <Avatar name={row.name} photo={row.photo} size={44} />
+      <span className={styles.name}>
+        <strong>{row.name}</strong>
+        <span>
+          {row.code} · {row.batch.replace(" ", "\u00a0")} · Roll{"\u00a0"}
+          {row.roll}
+        </span>
+      </span>
+      {row.status && (
+        <em className={styles.status} data-tone={row.status.tone}>
+          {row.status.text}
+        </em>
+      )}
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7.5 5l5 5-5 5" />
+      </svg>
+    </>
   );
 }

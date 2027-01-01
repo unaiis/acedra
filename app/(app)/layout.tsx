@@ -6,8 +6,10 @@ import { Brand } from "@/components/brand";
 import { DemoLabel } from "@/components/demo-label";
 import { ToastProvider } from "@/components/toast";
 import { getFreshness, getOpenWork } from "@/lib/dashboard";
+import { getQuickAdd } from "@/lib/quick-add";
 import { requireMentor } from "@/lib/session";
 import { NavLink, TabLink } from "./nav-link";
+import { QuickAddButton, QuickAddProvider } from "./quick-add";
 import { SearchBox } from "./search-box";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./layout.module.css";
@@ -92,28 +94,37 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
       </aside>
-      <div className={styles.main}>
-        <div className={styles.topbar}>
-          <Suspense fallback={<div className={styles.search} />}>
-            <SearchBox />
-          </Suspense>
-          <p className={styles.fresh}>
-            <Suspense fallback="Getting the latest records…">
-              <Freshness />
-            </Suspense>
-          </p>
-        </div>
-        <main id="content" tabIndex={-1} className={styles.content}>
-          <ToastProvider>{children}</ToastProvider>
-        </main>
-      </div>
-      <div className={styles.tabs}>
-        <nav aria-label="Main">
-          <TabLink href="/dashboard" icon="home" label="Today" />
-          <TabLink href="/students" icon="students" label="Students" />
-          <TabLink href="/follow-ups" icon="followUps" label="Follow-ups" />
-        </nav>
-      </div>
+      <ToastProvider>
+        <QuickAddProvider data={getQuickAdd()}>
+          <div className={styles.main}>
+            <div className={styles.topbar}>
+              <Suspense fallback={<div className={styles.search} />}>
+                <SearchBox />
+              </Suspense>
+              <p className={styles.fresh}>
+                <Suspense fallback="Getting the latest records…">
+                  <Freshness />
+                </Suspense>
+              </p>
+            </div>
+            <main id="content" tabIndex={-1} className={styles.content}>
+              {children}
+            </main>
+          </div>
+          <div className={styles.tabs}>
+            <nav aria-label="Main">
+              <TabLink href="/dashboard" icon="home" label="Today" />
+              <TabLink href="/students" icon="students" label="Students" />
+              <TabLink href="/follow-ups" icon="followUps" label="Follow-ups" />
+            </nav>
+            <QuickAddButton className={styles.add} aria-label="Quick add">
+              <svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+                <path d="M14 6v16M6 14h16" />
+              </svg>
+            </QuickAddButton>
+          </div>
+        </QuickAddProvider>
+      </ToastProvider>
     </div>
   );
 }

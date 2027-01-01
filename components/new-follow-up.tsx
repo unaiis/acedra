@@ -16,22 +16,19 @@ type Props = {
   student?: FormStudent;
   choices?: { name: string; students: { code: string; name: string }[] }[];
   className?: string;
-  /** The quick view lists open follow-ups itself, so saving stays there. */
-  stay?: boolean;
-  children?: React.ReactNode;
 };
 
-export function NewFollowUp({ className, children = "New follow-up", ...props }: Props) {
+export function NewFollowUp({ className, ...props }: Props) {
   const [open, setOpen] = useState(false);
   // Closing keeps what was typed. Saving starts a new, empty form.
   const [round, setRound] = useState(0);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        {children}
+        New follow-up
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title="New follow-up">
-        <Form
+        <FollowUpForm
           key={round}
           {...props}
           onSaved={() => {
@@ -44,7 +41,15 @@ export function NewFollowUp({ className, children = "New follow-up", ...props }:
   );
 }
 
-function Form({ options, student, choices, stay, onSaved }: Omit<Props, "className" | "children"> & { onSaved: () => void }) {
+type FormProps = Omit<Props, "className"> & {
+  /** False when the sheet around the form already shows the student. */
+  card?: boolean;
+  /** Quick add chooses the next page itself. */
+  stay?: boolean;
+  onSaved: () => void;
+};
+
+export function FollowUpForm({ options, student, choices, card = true, stay, onSaved }: FormProps) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
@@ -86,7 +91,9 @@ function Form({ options, student, choices, stay, onSaved }: Omit<Props, "classNa
 
   return (
     <form ref={form} className={styles.form} onSubmit={save} onChange={(event) => clearError(event, setErrors)} noValidate>
-      {student ? (
+      {student && !card ? (
+        <input type="hidden" name="student" value={student.code} />
+      ) : student ? (
         <StudentCard student={student} />
       ) : (
         <div className={styles.field}>

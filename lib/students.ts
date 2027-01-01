@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { daysBetween, getOpenWork, read, typeName } from "./dashboard";
 import { channelName, dateTime, dueDate, monthName, shortDate } from "./format";
 import { requireMentor } from "./session";
@@ -52,7 +53,7 @@ function statusOf(row: Queued, today: string): NonNullable<StudentRow["status"]>
 }
 
 /** All assigned students. Open work first, then A to Z. Never ordered by marks. */
-export async function getStudentList() {
+export const getStudentList = cache(async () => {
   const { supabase } = await requireMentor();
   const [work, students, summaries, queue] = await Promise.all([
     getOpenWork(),
@@ -108,7 +109,7 @@ export async function getStudentList() {
     month: monthName(info.sample_today).slice(0, 3),
     updated: dateTime(info.data_updated_at),
   };
-}
+});
 
 export type StudentList = Awaited<ReturnType<typeof getStudentList>>;
 

@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { getFormOptions } from "@/lib/follow-ups";
 import { shortDate } from "@/lib/format";
 import { getQuickView } from "@/lib/quick-view";
 import { getOverview, getStudent } from "@/lib/student";
@@ -10,7 +9,7 @@ import styles from "./profile.module.css";
 export default async function OverviewPage({ params }: { params: Promise<{ code: string }> }) {
   const student = await getStudent((await params).code);
   if (!student) notFound();
-  const [{ facts, statements, activity }, quick, options] = await Promise.all([getOverview(student), getQuickView(student), getFormOptions()]);
+  const [{ facts, statements, activity }, quick] = await Promise.all([getOverview(student), getQuickView(student)]);
   return (
     <>
       <ul className={styles.facts}>
@@ -58,7 +57,6 @@ export default async function OverviewPage({ params }: { params: Promise<{ code:
       </div>
       <QuickView
         data={quick}
-        options={options}
         student={{ code: student.code, name: student.full_name, photo: student.photo_path, batch: student.batches.name, roll: student.roll_no }}
       />
     </>

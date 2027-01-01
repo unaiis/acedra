@@ -1,0 +1,143 @@
+.sheet,
+.forms,
+.choose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.forms[hidden] {
+  display: none;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: 1.625rem;
+  background: var(--purple-50);
+}
+
+.kinds button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1.375rem;
+  background: none;
+  color: #6b6778;
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.kinds [aria-pressed="true"] {
+  background: var(--purple-300);
+  color: var(--purple-800);
+}
+
+.label {
+  color: var(--ink-soft);
+  font: var(--text-small);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.75rem;
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  border-radius: 1.125rem;
+  background: var(--purple-50);
+}
+
+.student div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.student p + p {
+  color: #6b6778;
+  font: var(--text-small);
+}
+
+.student button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--purple-700);
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.student + p:empty {
+  display: none;
+}
+
+/* The list keeps its height while searching, so the sheet does not jump. */
+.choose .list {
+  height: min(24rem, 100dvh - 16rem);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: none;
+}
+
+.none {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
+.none strong {
+  font: var(--text-heading);
+}
+
+.discard {
+  width: min(23.25rem, 100vw - 3rem);
+  margin: auto;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.discard::backdrop {
+  background: rgb(24 24 24 / 32%);
+}
+
+.discard h2 {
+  font: var(--text-heading);
+}
+
+.discard p {
+  margin: var(--space-3) 0;
+  color: #515151;
+}
+
+.discard button {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--ink);
+  color: var(--on-dark);
+  font: var(--text-button);
+  cursor: pointer;
+}
+
+.discard button + button {
+  margin-top: var(--space-3);
+  background: var(--purple-100);
+  color: var(--ink);
+}

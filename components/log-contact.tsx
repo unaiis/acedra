@@ -15,7 +15,7 @@ export type Guardian = { id: string; full_name: string; relation: string; verifi
 /** Who was contacted: one student and the parents on record. */
 export type ContactTarget = { student: FormStudent; guardians: Guardian[] };
 type Props = ContactTarget & { options: FormOptions };
-type Saved = { id: string; detail: string; happened: string; note: string; relation: string };
+export type SavedContact = { id: string; detail: string; happened: string; note: string; relation: string };
 
 /** The button on a student's own page. */
 export function LogContact({ startOpen = false, ...props }: Props & { /** Opens the form with the page, such as after downloading a report. */ startOpen?: boolean }) {
@@ -82,25 +82,32 @@ export function LogContactButton({ target, children, ...props }: { target: Conta
   );
 }
 
+/** Says what was saved, with one Undo for the contact and its follow-up. */
+export function useContactToast() {
+  const toast = useToast();
+  return (name: string, contact: SavedContact, followUp?: { id: string; due: string }) =>
+    toast({
+      title: followUp ? "Contact and follow-up saved" : "Contact saved",
+      detail: followUp ? `${name} · ${followUp.due}` : contact.detail,
+      undo: async () => (!followUp || (await undoFollowUp(followUp.id))) && undoContact(contact.id),
+      undone: followUp ? "Contact and follow-up removed" : "Contact removed",
+      undoneDetail: name,
+    });
+}
+
 function ContactDrawer({ open, onClose, onSaved, ...props }: Props & { open: boolean; onClose: () => void; onSaved?: () => void }) {
   // Closing keeps what was typed. Saving starts a new, empty form.
   const [round, setRound] = useState(0);
   // Set when the contact is saved and its follow-up is still to be written.
-  const [saved, setSaved] = useState<Saved | null>(null);
-  const toast = useToast();
+  const [saved, setSaved] = useState<SavedContact | null>(null);
+  const toast = useContactToast();
 
-  function finish(contact: Saved, followUp?: { id: string; due: string }) {
+  function finish(contact: SavedContact, followUp?: { id: string; due: string }) {
     setSaved(null);
     setRound(round + 1);
     onSaved?.();
     onClose();
-    toast({
-      title: followUp ? "Contact and follow-up saved" : "Contact saved",
-      detail: followUp ? `${props.student.name} · ${followUp.due}` : contact.detail,
-      undo: async () => (!followUp || (await undoFollowUp(followUp.id))) && undoContact(contact.id),
-      undone: followUp ? "Contact and follow-up removed" : "Contact removed",
-      undoneDetail: props.student.name,
-    });
+    toast(props.student.name, contact, followUp);
   }
 
   return (
@@ -119,7 +126,13 @@ function ContactDrawer({ open, onClose, onSaved, ...props }: Props & { open: boo
   );
 }
 
-function ContactForm({ student, guardians, onSaved }: Props & { onSaved: (contact: Saved) => void }) {
+type ContactFormProps = ContactTarget & {
+  /** False when the sheet around the form already shows the student, and the parent when there is only one. */
+  card?: boolean;
+  onSaved: (contact: SavedContact) => void;
+};
+
+export function ContactForm({ student, guardians, card = true, onSaved }: ContactFormProps) {
   const id = useId();
   const [channel, setChannel] = useState("phone");
   const [happened, setHappened] = useState("spoke");
@@ -135,25 +148,29 @@ function ContactForm({ student, guardians, onSaved }: Props & { onSaved: (contac
   const nameOf = (row: Props["guardians"][number]) => `${row.full_name} · ${row.relation} · ${row.verified ? "Verified" : "Not verified"}`;
   return (
     <form {...props}>
-      <StudentCard student={student} />
-      <div className={styles.field}>
-        <label htmlFor={`${id}-g`}>Spoke with</label>
-        {guardians.length > 1 ? (
-          <select id={`${id}-g`} name="guardian" defaultValue={guardians[0].id} {...invalid(errors, "guardian", id)}>
-            {guardians.map((row) => (
-              <option key={row.id} value={row.id}>
-                {nameOf(row)}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <>
-            <input type="hidden" name="guardian" value={guardians[0].id} />
-            <input id={`${id}-g`} type="text" readOnly value={nameOf(guardians[0])} />
-          </>
-        )}
-        <Problem errors={errors} name="guardian" id={id} />
-      </div>
+      {card ? <StudentCard student={student} /> : <input type="hidden" name="student" value={student.code} />}
+      {!card && guardians.length < 2 ? (
+        <input type="hidden" name="guardian" value={guardians[0]?.id ?? ""} />
+      ) : (
+        <div key={student.code} className={styles.field}>
+          <label htmlFor={`${id}-g`}>Spoke with</label>
+          {guardians.length > 1 ? (
+            <select id={`${id}-g`} name="guardian" defaultValue={guardians[0].id} {...invalid(errors, "guardian", id)}>
+              {guardians.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {nameOf(row)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <>
+              <input type="hidden" name="guardian" value={guardians[0].id} />
+              <input id={`${id}-g`} type="text" readOnly value={nameOf(guardians[0])} />
+            </>
+          )}
+          <Problem errors={errors} name="guardian" id={id} />
+        </div>
+      )}
       <Chips
         name="channel"
         label="Channel"
@@ -196,7 +213,7 @@ function ContactForm({ student, guardians, onSaved }: Props & { onSaved: (contac
   );
 }
 
-function NextForm({ student, options, contact, onSaved }: Props & { contact: Saved; onSaved: (followUp: { id: string; due: string }) => void }) {
+export function NextForm({ student, options, contact, onSaved }: Props & { contact: SavedContact; onSaved: (followUp: { id: string; due: string }) => void }) {
   const id = useId();
   const missed = contact.happened === "not_reached";
   const { props, form, saving, errors } = useSave(createFollowUp, "follow-up", (result) => onSaved({ id: result.id, due: result.due }));
