@@ -7,7 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { Drawer } from "@/components/drawer";
 import { Icon } from "@/components/icon";
-import { ContactForm, NextForm, useContactToast, type SavedContact } from "@/components/log-contact";
+import { ContactForm, NextForm, useContactToast, type ContactStart, type SavedContact } from "@/components/log-contact";
 import { FollowUpForm } from "@/components/new-follow-up";
 import form from "@/components/follow-up-form.module.css";
 import type { QuickAddData } from "@/lib/quick-add";
@@ -25,11 +25,14 @@ const kinds = [
 type Kind = (typeof kinds)[number]["key"];
 type Student = QuickAddData["students"][number];
 
-const QuickAddContext = createContext<(kind: Kind) => void>(() => {});
+const QuickAddContext = createContext<(kind: Kind, start?: ContactStart) => void>(() => {});
+
+/** Opens Quick add from code. A contact can start with its channel and parent chosen. */
+export const useQuickAdd = () => useContext(QuickAddContext);
 
 /** Opens Quick add. On a student's page that student is already chosen. */
 export function QuickAddButton({ kind = "observation", ...props }: { kind?: Kind } & Omit<React.ComponentProps<"button">, "onClick">) {
-  const show = useContext(QuickAddContext);
+  const show = useQuickAdd();
   return <button type="button" {...props} onClick={() => show(kind)} />;
 }
 
@@ -40,6 +43,7 @@ export function QuickAddProvider({ data, children }: { data: Promise<QuickAddDat
   // Each opening starts a new, empty form.
   const [round, setRound] = useState(0);
   const [kind, setKind] = useState<Kind>("observation");
+  const [start, setStart] = useState<ContactStart>();
   const [code, setCode] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   // Set when a contact is saved and its follow-up is still to be written.
@@ -49,9 +53,10 @@ export function QuickAddProvider({ data, children }: { data: Promise<QuickAddDat
   const contactToast = useContactToast();
   const openStudent = useOpenStudent();
 
-  function show(next: Kind) {
+  function show(next: Kind, contact?: ContactStart) {
     setRound(round + 1);
     setKind(next);
+    setStart(contact);
     setCode(here ?? null);
     setChoosing(false);
     setSaved(null);
@@ -98,7 +103,7 @@ export function QuickAddProvider({ data, children }: { data: Promise<QuickAddDat
             <Suspense fallback={<p role="status">Getting your students…</p>}>
               <Inside
                 data={data}
-                {...{ kind, setKind, code, setCode, choosing, setChoosing, saved }}
+                {...{ kind, setKind, start, code, setCode, choosing, setChoosing, saved }}
                 onContact={(student, contact) => (contact.happened === "spoke" ? finishContact(student, contact) : setSaved({ contact, student }))}
                 onNext={(followUp) => finishContact(saved!.student, saved!.contact, followUp)}
                 onDone={done}
@@ -127,6 +132,7 @@ type InsideProps = {
   data: Promise<QuickAddData | null>;
   kind: Kind;
   setKind: (kind: Kind) => void;
+  start?: ContactStart;
   code: string | null;
   setCode: (code: string) => void;
   choosing: boolean;
@@ -137,7 +143,7 @@ type InsideProps = {
   onDone: (student: Student) => void;
 };
 
-function Inside({ data, kind, setKind, code, setCode, choosing, setChoosing, saved, onContact, onNext, onDone }: InsideProps) {
+function Inside({ data, kind, setKind, start, code, setCode, choosing, setChoosing, saved, onContact, onNext, onDone }: InsideProps) {
   const loaded = use(data);
   const [missing, setMissing] = useState(false);
   const change = useRef<HTMLButtonElement>(null);
@@ -220,7 +226,7 @@ function Inside({ data, kind, setKind, code, setCode, choosing, setChoosing, sav
           <FollowUpForm student={student ?? blank} options={options} card={false} stay onSaved={() => onDone(student!)} />
         </div>
         <div hidden={kind !== "contact" || Boolean(noParent)}>
-          <ContactForm student={student ?? blank} guardians={student?.guardians ?? []} card={false} onSaved={(contact) => onContact(student!, contact)} />
+          <ContactForm student={student ?? blank} guardians={student?.guardians ?? []} start={start} card={false} onSaved={(contact) => onContact(student!, contact)} />
         </div>
         {noParent && <p role="status">No parent on record. Ask the office to add one.</p>}
       </div>

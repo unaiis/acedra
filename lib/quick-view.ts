@@ -4,7 +4,7 @@ import { channelName, count, dateTime, dueDate, monthName, shortDate } from "./f
 import { getParentTab } from "./parents";
 import { getPerformance } from "./records";
 import { requireMentor } from "./session";
-import { categoryName, newestContacts, newestObservations, type Student } from "./student";
+import { categoryName, contactName, newestContacts, newestObservations, type Student } from "./student";
 
 /** One student on a phone: why they are listed, and the facts a mentor needs before a talk. */
 export async function getQuickView(student: Student) {
@@ -91,6 +91,18 @@ export async function getQuickView(student: Student) {
     followUps: open.map((row) => ({ id: row.id, title: row.title, note: `${closingDue(row.due_on, today)} · Owner: ${ownerName(row.owner, person.id)}` })),
     lastContact: parentTab.lastContact,
     nextUpdate: parentTab.nextUpdate,
+    parentDates: [
+      parent?.last_contact_on
+        ? `Last contact ${shortDate(parent.last_contact_on)}, ${parent.last_channel === "whatsapp" ? "WhatsApp" : contactName(parent.last_channel ?? "").toLowerCase()}`
+        : "Never contacted",
+      !parent?.due_on
+        ? "First update not made yet"
+        : parent.due_on < today
+          ? `Update was due ${shortDate(parent.due_on)}`
+          : parent.due_on === today
+            ? "Update due today"
+            : `Next update due ${shortDate(parent.due_on)}`,
+    ].join(" · "),
     guardians: parentTab.guardians,
     observation: note && {
       category: categoryName[note.category] ?? "Note",

@@ -15,6 +15,8 @@ export type Guardian = { id: string; full_name: string; relation: string; verifi
 /** Who was contacted: one student and the parents on record. */
 export type ContactTarget = { student: FormStudent; guardians: Guardian[] };
 type Props = ContactTarget & { options: FormOptions };
+/** What is already chosen when the form opens. */
+export type ContactStart = { channel: string; guardian: string };
 export type SavedContact = { id: string; detail: string; happened: string; note: string; relation: string };
 
 /** The button on a student's own page. */
@@ -129,12 +131,13 @@ function ContactDrawer({ open, onClose, onSaved, ...props }: Props & { open: boo
 type ContactFormProps = ContactTarget & {
   /** False when the sheet around the form already shows the student, and the parent when there is only one. */
   card?: boolean;
+  start?: ContactStart;
   onSaved: (contact: SavedContact) => void;
 };
 
-export function ContactForm({ student, guardians, card = true, onSaved }: ContactFormProps) {
+export function ContactForm({ student, guardians, card = true, start, onSaved }: ContactFormProps) {
   const id = useId();
-  const [channel, setChannel] = useState("phone");
+  const [channel, setChannel] = useState(start?.channel ?? "phone");
   const [happened, setHappened] = useState("spoke");
   const { props, saving, errors } = useSave(logContact, "contact", (result, data) =>
     onSaved({
@@ -155,7 +158,7 @@ export function ContactForm({ student, guardians, card = true, onSaved }: Contac
         <div key={student.code} className={styles.field}>
           <label htmlFor={`${id}-g`}>Spoke with</label>
           {guardians.length > 1 ? (
-            <select id={`${id}-g`} name="guardian" defaultValue={guardians[0].id} {...invalid(errors, "guardian", id)}>
+            <select id={`${id}-g`} name="guardian" defaultValue={(guardians.find((row) => row.id === start?.guardian) ?? guardians[0]).id} {...invalid(errors, "guardian", id)}>
               {guardians.map((row) => (
                 <option key={row.id} value={row.id}>
                   {nameOf(row)}

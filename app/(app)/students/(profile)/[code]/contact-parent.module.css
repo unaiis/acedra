@@ -1,0 +1,61 @@
+/* One parent's buttons stay with that parent. */
+.parent {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.contact {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0.875rem var(--space-4);
+  border-radius: 1.125rem;
+  background: var(--purple-50);
+  overflow-wrap: anywhere;
+}
+
+.contact h3 {
+  font: var(--text-button);
+}
+
+.verified,
+.check {
+  color: #13734a;
+  font: var(--text-small);
+  font-weight: 500;
+}
+
+.check {
+  color: var(--ink);
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: #6b6778;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.ways button {
+  gap: var(--space-2);
+  min-height: 3.5rem;
+  padding-inline: var(--space-2);
+  border-radius: 1.75rem;
+  font: var(--text-label);
+}
+
+.dates,
+.hint {
+  color: #6b6778;
+  font: var(--text-small);
+}
+
+.hint {
+  text-align: center;
+  text-wrap: balance;
+}
